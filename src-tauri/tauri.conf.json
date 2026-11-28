@@ -3,9 +3,15 @@
   "version": "0.2.0",
   "identifier": "local.inkvoice.desktop",
   "build": {
-    "beforeDevCommand": "npm --prefix frontend run dev",
+    "beforeDevCommand": {
+      "script": "npm run dev",
+      "cwd": "../frontend"
+    },
     "devUrl": "http://127.0.0.1:1420",
-    "beforeBuildCommand": "npm --prefix frontend run build",
+    "beforeBuildCommand": {
+      "script": "npm run build",
+      "cwd": "../frontend"
+    },
     "frontendDist": "../frontend/dist"
   },
   "app": {
