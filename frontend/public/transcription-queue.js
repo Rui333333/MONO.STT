@@ -4,15 +4,14 @@ const queueRetryStages = new Set(['error', 'cancelled', 'interrupted']);
 const queueLabels = {
   queued:'等待转录', decoding:'正在提取音轨', inferring:'正在转录',
   cancelling:'正在取消', cancelled:'已取消', interrupted:'上次转录中断',
-  completed:'已完成', error:'转录失败',
+  error:'转录失败',
 };
 
 function loadTranscriptionQueue(store) {
   const records = new Set(store.records.map(record => record.id));
   try {
     return JSON.parse(store.getItem(queueStorageKey) || '[]').flatMap(job => {
-      if (records.has(job.id)) return [{...job, stage:'completed', progress:100}];
-      if (job.stage === 'completed') return [];
+      if (records.has(job.id) || job.stage === 'completed') return [];
       return [{...job, stage:queueActiveStages.has(job.stage) ? 'interrupted' : job.stage}];
     });
   } catch (error) {
@@ -21,7 +20,7 @@ function loadTranscriptionQueue(store) {
   }
 }
 
-function useTranscriptionQueue(React, notify, onComplete) {
+function useTranscriptionQueue(React, notify, renderCharacterJson, onComplete) {
   const store = window.MonoStore;
   const [jobs, setJobs] = React.useState(() => loadTranscriptionQueue(store));
   const current = React.useRef(jobs);
@@ -59,7 +58,7 @@ function useTranscriptionQueue(React, notify, onComplete) {
     worker.current = handle;
     const savedJob = patch(job.id, {stage:'decoding'});
     (async () => {
-      let changes;
+      let failure;
       try {
         await savedJob;
         const record = await desktop.run(job, ({stage, ...data}) => {
@@ -75,7 +74,6 @@ function useTranscriptionQueue(React, notify, onComplete) {
         });
         store.rememberTranscription(record);
         onComplete(record);
-        changes = {stage:'completed', progress:100, draftAttempt:undefined, error:undefined};
         if (job.options.characterJson) {
           try {
             const path = await desktop.invoke('save_character_json', {
@@ -90,10 +88,11 @@ function useTranscriptionQueue(React, notify, onComplete) {
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        changes = message === 'TRANSCRIPTION_CANCELLED' ? {stage:'cancelled'} : {stage:'error', error:message};
+        failure = message === 'TRANSCRIPTION_CANCELLED' ? {stage:'cancelled'} : {stage:'error', error:message};
       } finally {
         worker.current = null;
-        patch(job.id, changes);
+        if (failure) patch(job.id, failure);
+        else change(current.current.filter(item => item.id !== job.id));
       }
     })();
   }, [jobs]);
@@ -154,24 +153,51 @@ function useTranscriptionDraft(React, job) {
   const id = job?.id;
   const active = queueActiveStages.has(job?.stage);
   const attempt = active ? job.draftAttempt : undefined;
-  const [requested, setRequested] = React.useState(null);
+  const [tail, setTail] = React.useState(true);
   const [snapshot, setSnapshot] = React.useState(null);
-  const start = requested?.id === id ? requested?.start : undefined;
   const page = (snapshot?.id === id ? snapshot?.page : null) ?? emptyDraftPage;
-  const go = (position) => setRequested(position == null ? null : {id, start:position});
+  React.useEffect(() => {
+    setTail(true);
+  }, [id]);
   React.useEffect(() => {
     if (!id) return;
     let closed = false;
     let timer;
-    let known;
+    let loadedAttempt;
+    let loadedCount = 0;
     async function read() {
       try {
-        const page = await desktop.invoke('draft_page', {jobId:id, start, attempt, known});
-        if (closed || !page) return;
-        known = [page.attempt, page.start, page.total];
-        setSnapshot({id,page:{...page, audioUrl:page.audioPath ? window.__TAURI__.core.convertFileSrc(page.audioPath) : undefined}});
+        const delta = await desktop.invoke('draft_page', {
+          jobId:id,
+          attempt,
+          after:loadedCount,
+          knownAttempt:loadedAttempt,
+        });
+        if (closed || !delta) return;
+        const audioUrl = delta.audioPath ? window.__TAURI__.core.convertFileSrc(delta.audioPath) : undefined;
+        loadedAttempt = delta.attempt;
+        loadedCount = delta.total;
+        setSnapshot(previous => {
+          const prevPage = previous?.id === id ? previous.page : null;
+          const segments = delta.append && prevPage && prevPage.attempt === delta.attempt && delta.start === prevPage.segments.length
+            ? [...prevPage.segments, ...delta.segments]
+            : delta.segments;
+          return {
+            id,
+            page:{
+              ...delta,
+              start:0,
+              segments,
+              audioUrl:audioUrl ?? (prevPage?.attempt === delta.attempt ? prevPage.audioUrl : undefined),
+              audioPath:delta.audioPath ?? (prevPage?.attempt === delta.attempt ? prevPage.audioPath : undefined),
+              durationSec:delta.durationSec ?? (prevPage?.attempt === delta.attempt ? prevPage.durationSec : undefined),
+              waveform:delta.waveform ?? (prevPage?.attempt === delta.attempt ? prevPage.waveform : undefined),
+            },
+          };
+        });
       } catch (error) {
-        known = undefined;
+        loadedAttempt = undefined;
+        loadedCount = 0;
         if (!closed) setSnapshot(previous => ({id, page:previous?.id === id ? previous.page : emptyDraftPage, error:String(error)}));
       } finally {
         if (active && !closed) timer = setTimeout(read, 450);
@@ -179,7 +205,13 @@ function useTranscriptionDraft(React, job) {
     }
     read();
     return () => { closed = true; clearTimeout(timer); };
-  }, [id, start, attempt, active]);
-  return {page, go, tail:start == null, pin:() => { if (start == null && page.total) go(page.start); },
-    error:snapshot?.id === id ? snapshot?.error : undefined};
+  }, [id, attempt, active]);
+  return {
+    page,
+    tail,
+    pin:() => setTail(false),
+    unpin:() => setTail(true),
+    followTail:() => setTail(true),
+    error:snapshot?.id === id ? snapshot?.error : undefined,
+  };
 }

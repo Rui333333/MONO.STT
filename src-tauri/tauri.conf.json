@@ -1,9 +1,12 @@
 {
   "productName": "MONO.STT",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "identifier": "local.inkvoice.desktop",
   "build": {
-    "frontendDist": "../ui"
+    "beforeDevCommand": "npm --prefix frontend run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm --prefix frontend run build",
+    "frontendDist": "../frontend/dist"
   },
   "app": {
     "withGlobalTauri": true,
@@ -40,7 +43,8 @@
             "core:window:allow-start-dragging"
           ]
         }
-      ]
+      ],
+      "devCsp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost ws://127.0.0.1:1420; media-src 'self' blob: asset: http://asset.localhost https://asset.localhost"
     }
   },
   "bundle": {

@@ -59,3 +59,15 @@ class CorrectionTimingTests(unittest.TestCase):
 
         self.assertEqual(trim_overlap(segment, 10, 10.4, "欢迎使用Tauri", correct),
                          (10.8, 11.4, "测试", words[2:]))
+
+    def test_ascii_case_correction_keeps_other_unicode_text(self):
+        text, words = self.align(["WHISPER", " ı", " 测试"], [("whisper", "Whisper"), ("I", "i"), ("测试", "验证")])
+        self.assertEqual(text, "Whisper ı 验证")
+        self.assertEqual("".join(word["text"] for word in words), text)
+
+    def test_packaged_pinyin_data_has_common_homophones(self):
+        from backend.transcribe import _load_pinyin_map
+
+        pinyin = _load_pinyin_map()
+        self.assertIn("tao", pinyin["涛"])
+        self.assertIn("tao", pinyin["套"])

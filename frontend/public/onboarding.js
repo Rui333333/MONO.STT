@@ -169,7 +169,9 @@ function viewModel() {
   `;
 }
 
-const sampleAudio = new Audio('sample_zh.wav');
+const sampleAudio = new Audio();
+let sampleUrl;
+window.addEventListener('pagehide', () => { if (sampleUrl) URL.revokeObjectURL(sampleUrl); }, {once:true});
 sampleAudio.preload = 'metadata';
 
 function syncSamplePlayer() {
@@ -353,8 +355,17 @@ $('window').addEventListener('click', async event => {
   const action = button.dataset.action;
   if (action === 'preview-sample') {
     if (!sampleAudio.paused) { sampleAudio.pause(); return; }
-    try { await sampleAudio.play(); }
+    button.disabled = true;
+    try {
+      if (!sampleUrl) {
+        const bytes = await bridge.invoke('onboarding_sample_audio');
+        sampleUrl = URL.createObjectURL(new Blob([new Uint8Array(bytes)], {type:'audio/wav'}));
+        sampleAudio.src = sampleUrl;
+      }
+      await sampleAudio.play();
+    }
     catch { state.note = '无法播放示例音频，请重试。'; render(); }
+    finally { button.disabled = false; }
     return;
   }
   if (state.busy) return;

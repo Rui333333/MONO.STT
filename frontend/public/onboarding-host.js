@@ -25,6 +25,7 @@ async function openOnboarding(settings, mountDropdown) {
         store.kv.inkvoice_settings_v1 = JSON.stringify(saved);
         store.kv.inkvoice_active_model_v1 = model;
         store.kv.mono_onboarding_v1 = '1';
+        startup.show('正在校验本地模型…');
         frame.remove();
         delete window.onboardingBridge;
         resolve(saved);

@@ -1,4 +1,4 @@
-param([switch]$PrepareOnly, [switch]$BundleOnly, [switch]$Slim, [switch]$Signed, [string]$WindowsSignScript)
+﻿param([switch]$PrepareOnly, [switch]$BundleOnly, [switch]$Slim, [switch]$Signed, [string]$WindowsSignScript)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 
@@ -107,6 +107,10 @@ try {
     }
 
     if (!$BundleOnly) {
+        npm --prefix frontend ci
+        if ($LASTEXITCODE -ne 0) { throw "前端依赖安装失败。" }
+        npm --prefix frontend run build
+        if ($LASTEXITCODE -ne 0) { throw "前端构建失败。" }
         cargo build --release --locked --manifest-path src-tauri/Cargo.toml
         if ($LASTEXITCODE -ne 0) { throw '应用构建失败。' }
     }

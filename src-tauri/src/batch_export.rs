@@ -10,7 +10,7 @@ pub async fn export_zip(
     app: tauri::AppHandle,
     name: String,
     entries: Vec<Entry>,
-) -> Result<bool, String> {
+) -> Result<Option<serde_json::Value>, String> {
     if entries.is_empty()
         || entries
             .iter()
@@ -25,13 +25,16 @@ pub async fn export_zip(
         .set_file_name(name)
         .blocking_save_file()
     else {
-        return Ok(false);
+        return Ok(None);
     };
     let path = path.into_path().map_err(|error| error.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || write_zip(&path, entries))
-        .await
-        .map_err(|error| error.to_string())??;
-    Ok(true)
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        write_zip(&path, entries)?;
+        Ok::<_, String>(path)
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    crate::export_feedback::ExportLocation::remember(&app, &path).map(Some)
 }
 
 pub(crate) fn filename_stem(title: &str) -> String {

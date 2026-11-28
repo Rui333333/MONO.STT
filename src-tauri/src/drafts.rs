@@ -420,6 +420,47 @@ pub(super) fn page(
     )
 }
 
+fn incremental_page(
+    conn: &Connection,
+    id: &str,
+    after: i64,
+    preferred: Option<i64>,
+    known_attempt: Option<i64>,
+) -> rusqlite::Result<Value> {
+    let attempt = pick_attempt(conn, id, preferred)?;
+    let (total, saved_until): (i64, f64) = conn
+        .query_row(
+            "SELECT position + 1, end_sec FROM draft_segments
+         WHERE job_id = ?1 AND attempt = ?2 ORDER BY position DESC LIMIT 1",
+            params![id, attempt],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?
+        .unwrap_or_default();
+    let same_attempt = known_attempt == Some(attempt) && after >= 0 && after <= total;
+    if same_attempt && total == after && total > 0 {
+        return Ok(Value::Null);
+    }
+    let start = if same_attempt { after } else { 0 };
+    let mut statement = conn.prepare_cached(
+        "SELECT position, start_sec, end_sec, text, words FROM draft_segments
+         WHERE job_id = ?1 AND attempt = ?2 AND position >= ?3 ORDER BY position",
+    )?;
+    let segments = statement
+        .query_map(params![id, attempt, start], |row| {
+            let position: i64 = row.get(0)?;
+            Ok(
+                json!({"id":format!("{id}-{attempt}-{position}"), "startSec":row.get::<_, f64>(1)?,
+                  "endSec":row.get::<_, f64>(2)?, "text":row.get::<_, String>(3)?,
+                  "words":serde_json::from_str::<Value>(&row.get::<_, String>(4)?).unwrap_or_else(|_| json!([]))}),
+            )
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(
+        json!({"attempt":attempt, "start":start, "total":total, "savedUntil":saved_until, "append":same_attempt && start > 0, "segments":segments}),
+    )
+}
+
 #[tauri::command]
 pub fn draft_page(
     app: tauri::AppHandle,
@@ -428,15 +469,21 @@ pub fn draft_page(
     start: Option<i64>,
     attempt: Option<i64>,
     known: Option<(i64, i64, i64)>,
+    after: Option<i64>,
+    known_attempt: Option<i64>,
 ) -> Result<Value, String> {
     let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let mut output = page(
-        &conn,
-        &job_id,
-        start,
-        attempt,
-        known.filter(|(_, _, total)| *total > 0),
-    )
+    let mut output = if let Some(after) = after {
+        incremental_page(&conn, &job_id, after, attempt, known_attempt)
+    } else {
+        page(
+            &conn,
+            &job_id,
+            start,
+            attempt,
+            known.filter(|(_, _, total)| *total > 0),
+        )
+    }
     .map_err(|e| e.to_string())?;
     if output.is_null() {
         return Ok(output);
@@ -533,7 +580,7 @@ pub async fn draft_export(
     attempt: Option<i64>,
     title: String,
     format: String,
-) -> Result<bool, String> {
+) -> Result<Option<serde_json::Value>, String> {
     if !matches!(format.as_str(), "txt" | "srt") {
         return Err("不支持的导出格式".into());
     }
@@ -564,17 +611,18 @@ pub async fn draft_export(
         .set_file_name(name)
         .blocking_save_file()
     else {
-        return Ok(false);
+        return Ok(None);
     };
     let path = file.into_path().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || {
+    let path = tauri::async_runtime::spawn_blocking(move || {
         let directory = path.parent().unwrap_or(Path::new("."));
         let mut temporary =
             tempfile::NamedTempFile::new_in(directory).map_err(|e| e.to_string())?;
         io::copy(&mut snapshot, temporary.as_file_mut()).map_err(|e| e.to_string())?;
-        temporary.persist(path).map_err(|e| e.to_string())?;
-        Ok(true)
+        temporary.persist(&path).map_err(|e| e.to_string())?;
+        Ok::<_, String>(path)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    crate::export_feedback::ExportLocation::remember(&app, &path).map(Some)
 }

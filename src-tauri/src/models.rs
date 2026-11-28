@@ -25,7 +25,7 @@ struct Model {
     id: &'static str,
     repository: &'static str,
     revision: &'static str,
-    files: [ModelFile; 5],
+    files: &'static [ModelFile],
 }
 
 const PREPROCESSOR: ModelFile = ModelFile {
@@ -41,12 +41,12 @@ const VOCABULARY: ModelFile = ModelFile {
 
 // Digests are pinned to the Hugging Face Git revision below. The weight
 // digest is the LFS SHA-256, and JSON digests are of the raw revision files.
-const MODELS: [Model; 2] = [
+const MODELS: [Model; 3] = [
     Model {
         id: "faster-whisper-large-v3-turbo",
         repository: "dropbox-dash/faster-whisper-large-v3-turbo",
         revision: "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
-        files: [
+        files: &[
             ModelFile {
                 name: "config.json",
                 size: 2_263,
@@ -70,7 +70,7 @@ const MODELS: [Model; 2] = [
         id: "faster-whisper-large-v3",
         repository: "Systran/faster-whisper-large-v3",
         revision: "edaa852ec7e145841d8ffdb056a99866b5f0a478",
-        files: [
+        files: &[
             ModelFile {
                 name: "config.json",
                 size: 2_394,
@@ -87,6 +87,23 @@ const MODELS: [Model; 2] = [
                 name: "model.bin",
                 size: 3_087_284_237,
                 sha256: "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1",
+            },
+        ],
+    },
+    Model {
+        id: "paraformer-zh-int8",
+        repository: "csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07",
+        revision: "52f0cdb5bdde9533c62f2a49c9ec073ab8139820",
+        files: &[
+            ModelFile {
+                name: "tokens.txt",
+                size: 75_756,
+                sha256: "59aba8873a2ed1e122c25fee421e25f283b63290efbde85c1f01a853d83cb6e6",
+            },
+            ModelFile {
+                name: "model.int8.onnx",
+                size: 238_429_929,
+                sha256: "53813ee1d41722cc6370a571c887e6d0b391d25b8312cf714a31af85ea603812",
             },
         ],
     },
@@ -296,7 +313,7 @@ pub async fn download_model(
             .prefix(".download-")
             .tempdir_in(&root)
             .map_err(|error| format!("无法创建下载目录：{error}"))?;
-        for file in &spec.files {
+        for file in spec.files {
             let url = format!(
                 "{host}/{}/resolve/{}/{}",
                 spec.repository, spec.revision, file.name
@@ -318,8 +335,8 @@ pub async fn download_model(
                 "requestId": request_id, "phase": "verifying",
             }),
         );
-        let files = file_stamps(staging.path(), &spec.files)?;
-        if !verify_package(staging.path(), &spec.files, &files, &cancelled)? {
+        let files = file_stamps(staging.path(), spec.files)?;
+        if !verify_package(staging.path(), spec.files, &files, &cancelled)? {
             return Ok(false);
         }
         if fs::symlink_metadata(&target).is_ok() {
@@ -420,7 +437,7 @@ fn fetch(
             let _ = child.wait();
             return Err("模型下载超过预期大小".into());
         }
-        if file.ends_with("model.bin") {
+        if file.ends_with("model.bin") || file.extension().is_some_and(|ext| ext == "onnx") {
             let _ = app.emit(
                 "model-download-progress",
                 serde_json::json!({

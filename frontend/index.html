@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MONO.STT</title>
+<link rel="icon" href="/wave-text.svg" type="image/svg+xml">
+    <meta name="description" content="极简黑白风格的本地音频转文字桌面应用原型，支持主流开源语音模型下载管理、本地音频转录、历史归档与 Markdown / 纯文本导出。" />
+    <link rel="stylesheet" href="/startup.css">
+    <link rel="stylesheet" href="/src/styles/index.css">
+<link rel="stylesheet" href="/dropdown.css">
+  <link rel="stylesheet" href="/fonts.css"></head>
+  <body class="bg-white text-neutral-950 dark:bg-neutral-950 dark:text-[#E5EAF3] antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-[#D4D8E0] dark:selection:text-neutral-950">
+    <div class="startup">
+      <div class="startup-inner">
+        <svg class="startup-signal" viewBox="8 12 49 40" aria-hidden="true">
+          <rect x="12" y="24" width="8" height="16" rx="4"/>
+          <rect x="24" y="16" width="8" height="32" rx="4"/>
+          <rect x="36" y="21" width="8" height="22" rx="4"/>
+          <circle cx="50" cy="38" r="4"/>
+        </svg>
+        <div class="startup-name">MONO.STT</div>
+        <div class="startup-status" role="status">正在启动</div>
+        <p class="startup-error"></p>
+        <button type="button" hidden>重试</button>
+      </div>
+    </div>
+    <div id="root" inert></div>
+    <script vite-ignore src="theme-transition.js"></script><script vite-ignore src="startup.js"></script>
+    <script vite-ignore src="store-service.js"></script><script vite-ignore src="desktop.js"></script><script vite-ignore src="window-controls.js"></script><script vite-ignore src="dropdown.js"></script><script vite-ignore src="transcription-queue.js"></script><script vite-ignore src="transfer.js"></script><script vite-ignore src="feishu-export.js"></script><script vite-ignore src="onboarding-host.js"></script><script vite-ignore src="updates.js"></script><script vite-ignore src="batch-export.js"></script><script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

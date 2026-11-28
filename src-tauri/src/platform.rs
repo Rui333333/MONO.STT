@@ -1,4 +1,8 @@
-use std::{ffi::OsStr, path::PathBuf, process::Command};
+use std::{
+    ffi::OsStr,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     #[allow(unused_mut)]
@@ -36,32 +40,44 @@ pub fn data_root() -> Result<PathBuf, String> {
 }
 
 pub fn open_url(url: &str) -> Result<(), String> {
+    open_target(OsStr::new(url)).map_err(|error| format!("无法打开链接：{error}"))
+}
+
+pub fn open_directory(directory: &Path) -> Result<(), String> {
+    if !directory.is_absolute() || !directory.is_dir() {
+        return Err("该文件夹不存在或已被移动".into());
+    }
+    open_target(directory.as_os_str())
+}
+
+fn open_target(target: &OsStr) -> Result<(), String> {
     #[cfg(windows)]
     {
+        use std::os::windows::ffi::OsStrExt;
         use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
-        let url: Vec<u16> = url.encode_utf16().chain([0]).collect();
+        let target: Vec<u16> = target.encode_wide().chain([0]).collect();
         let result = unsafe {
             ShellExecuteW(
                 std::ptr::null_mut(),
                 std::ptr::null(),
-                url.as_ptr(),
+                target.as_ptr(),
                 std::ptr::null(),
                 std::ptr::null(),
                 SW_SHOWNORMAL,
             )
         };
         if result as isize <= 32 {
-            return Err("无法打开链接".into());
+            return Err(format!("系统错误码 {}", result as isize));
         }
     }
     #[cfg(not(windows))]
     {
         let status = command("/usr/bin/open")
-            .arg(url)
+            .arg(target)
             .status()
             .map_err(|error| error.to_string())?;
         if !status.success() {
-            return Err("无法打开链接".into());
+            return Err(format!("系统程序退出，状态 {status}"));
         }
     }
     Ok(())

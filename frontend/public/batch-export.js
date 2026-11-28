@@ -1,8 +1,8 @@
-function createBatchExport(React, jsx, {renderSrt, renderTxt, renderJson, exportOptions}) {
+function createBatchExport(React, jsx, {renderSrt, renderTxt, renderJson, exportOptions, formatRecordTime}) {
   const formats = [['srt', 'SRT 字幕'], ['txt', 'TXT 文本'], ['json', '逐字 JSON']];
   const pageSize = 30;
 
-  return function BatchExport({records}) {
+  return function BatchExport({records, onExportComplete}) {
     const dialog = React.useRef(null);
     const list = React.useRef(null);
     const [opened, setOpened] = React.useState(false);
@@ -61,7 +61,10 @@ function createBatchExport(React, jsx, {renderSrt, renderTxt, renderJson, export
         const entries = records.filter(record => selected.has(record.id)).flatMap(record =>
           extensions.map(ext => [record.title, ext, render[ext](record, options)]));
         const saved = await desktop.invoke('export_zip', {name:timestamp + '.zip', entries});
-        if (saved) setNotice({text:`已将 ${entries.length} 个文件保存到 ZIP。`});
+        if (saved) {
+          dialog.current.close();
+          onExportComplete(saved);
+        }
       } catch (error) {
         setNotice({text:`导出失败：${error}`, error:true});
       } finally {
@@ -105,8 +108,15 @@ function createBatchExport(React, jsx, {renderSrt, renderTxt, renderJson, export
             jsx('span', {'aria-live':'polite', children:`已选 ${selectedCount} / ${records.length} 条`}),
           ]}),
           matches.length ? jsx('ul', {ref:list, className:'batch-export-records', 'aria-label':'转录记录', children:matches.slice(start, start + pageSize).map(record =>
-            jsx('li', {children:checkbox(record.title || '未命名转录', selected.has(record.id),
-              () => toggle(setSelected, record.id), 'batch-export-record')}, record.id))}) :
+            jsx('li', {children:jsx('label', {className:'batch-export-record', children:[
+              jsx('input', {type:'checkbox', checked:selected.has(record.id), disabled:busy,
+                onChange:() => toggle(setSelected, record.id)}),
+              jsx('span', {className:'batch-export-record-title', children:record.title || '未命名转录'}),
+              Number.isFinite(Date.parse(record.createdAt))
+                ? jsx('time', {className:'batch-export-record-time', dateTime:record.createdAt,
+                    children:formatRecordTime(record.createdAt)})
+                : jsx('span', {className:'batch-export-record-time', children:'时间未知'}),
+            ]})}, record.id))}) :
             jsx('p', {className:'batch-export-empty', role:'status', children:keyword ? '没有匹配的转录记录' : '暂无转录记录'}),
           pageCount > 1 && jsx('nav', {className:'batch-export-pagination', 'aria-label':'导出列表分页', children:[
             jsx('button', {type:'button', disabled:busy || currentPage === 1,

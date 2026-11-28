@@ -2,6 +2,7 @@
 
 mod batch_export;
 mod drafts;
+mod export_feedback;
 mod feishu;
 mod models;
 mod platform;
@@ -22,6 +23,33 @@ use tauri_plugin_dialog::DialogExt;
 
 #[cfg(windows)]
 const INFERENCE_WORKER: &str = include_str!("../../backend/transcribe.py");
+
+#[cfg(windows)]
+const PINYIN_DATA: &str = include_str!("../../backend/pinyin_data.txt");
+
+#[cfg(windows)]
+fn worker_script_path() -> Result<PathBuf, String> {
+    use sha2::{Digest, Sha256};
+
+    let digest = format!("{:x}", Sha256::digest(INFERENCE_WORKER.as_bytes()));
+    let dir = platform::data_root()?;
+    fs::create_dir_all(&dir).map_err(|error| format!("无法创建运行目录：{error}"))?;
+    let pinyin_path = dir.join("pinyin_data.txt");
+    if !fs::metadata(&pinyin_path).map_or(false, |meta| meta.len() == PINYIN_DATA.len() as u64) {
+        let _ = fs::write(&pinyin_path, PINYIN_DATA);
+    }
+    let path = dir.join(format!("transcribe-worker-{}.py", &digest[..16]));
+    if fs::metadata(&path).map_or(false, |meta| meta.len() == INFERENCE_WORKER.len() as u64) {
+        return Ok(path);
+    }
+    let tmp = dir.join(format!("transcribe-worker-{}.tmp", std::process::id()));
+    fs::write(&tmp, INFERENCE_WORKER).map_err(|error| format!("无法写入推理脚本：{error}"))?;
+    let _ = fs::rename(&tmp, &path).or_else(|_| {
+        let _ = fs::remove_file(&tmp);
+        fs::write(&path, INFERENCE_WORKER)
+    });
+    Ok(path)
+}
 
 #[tauri::command]
 fn open_feishu_credentials() -> Result<(), String> {
@@ -113,8 +141,11 @@ fn probe_gpu(app: tauri::AppHandle) -> Value {
             if !python.is_file() {
                 return Err("推理环境尚未安装".into());
             }
+            let script = worker_script_path()?;
             let output = platform::command(python)
-                .args(["-I", "-B", "-c", INFERENCE_WORKER, "--probe-cuda"])
+                .args(["-I", "-B"])
+                .arg(script)
+                .arg("--probe-cuda")
                 .output()
                 .map_err(|error| error.to_string())?;
             let probe: Value = serde_json::from_slice(&output.stdout)
@@ -138,7 +169,7 @@ fn worker_command(app: &tauri::AppHandle) -> Result<Command, String> {
     #[cfg(windows)]
     {
         let mut command = platform::command(inference_python(app)?);
-        command.args(["-I", "-B", "-u", "-c", INFERENCE_WORKER]);
+        command.args(["-I", "-B", "-u"]).arg(worker_script_path()?);
         Ok(command)
     }
     #[cfg(target_os = "macos")]
@@ -222,12 +253,13 @@ async fn pick_files(app: tauri::AppHandle) -> Vec<String> {
 }
 
 #[tauri::command]
-async fn export_file(app: tauri::AppHandle, name: String, content: String) -> Result<bool, String> {
+async fn export_file(app: tauri::AppHandle, name: String, content: String) -> Result<Option<serde_json::Value>, String> {
     let Some(path) = app.dialog().file().set_file_name(name).blocking_save_file() else {
-        return Ok(false);
+        return Ok(None);
     };
-    fs::write(path.into_path().map_err(|e| e.to_string())?, content).map_err(|e| e.to_string())?;
-    Ok(true)
+    let path = path.into_path().map_err(|e| e.to_string())?;
+    fs::write(&path, content).map_err(|e| e.to_string())?;
+    export_feedback::ExportLocation::remember(&app, &path).map(Some)
 }
 
 #[tauri::command]
@@ -625,6 +657,13 @@ fn run_worker(
     })
 }
 
+const ONBOARDING_AUDIO: &[u8] = include_bytes!("../assets/sample_zh.wav");
+
+#[tauri::command]
+fn onboarding_sample_audio() -> tauri::ipc::Response {
+    tauri::ipc::Response::new(ONBOARDING_AUDIO.to_vec())
+}
+
 #[tauri::command]
 async fn onboarding_sample(
     app: tauri::AppHandle,
@@ -635,7 +674,7 @@ async fn onboarding_sample(
         let dir = app.state::<store::Store>().data_dir().join("setup");
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let input = dir.join(format!("{}.wav", uuid::Uuid::new_v4()));
-        fs::write(&input, include_bytes!("../../ui/sample_zh.wav")).map_err(|e| e.to_string())?;
+        fs::write(&input, ONBOARDING_AUDIO).map_err(|e| e.to_string())?;
         let started = std::time::Instant::now();
         let result = run_worker(
             app,
@@ -741,6 +780,7 @@ fn main() {
     use tauri::menu::{Menu, MenuItem};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
     tauri::Builder::default()
+        .manage(export_feedback::ExportLocation::default())
         .manage(feishu::FeishuPublish::default())
         .manage(models::ModelDownloads::default())
         .manage(models::ModelVerifications::default())
@@ -789,10 +829,12 @@ fn main() {
             updates::check_app_update,
             updates::install_app_update,
             onboarding_sample,
+            onboarding_sample_audio,
             store::complete_onboarding,
             pick_files,
             pick_media_folder,
             export_file,
+            export_feedback::open_export_folder,
             save_character_json,
             batch_export::export_zip,
             transcribe,

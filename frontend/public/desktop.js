@@ -5,7 +5,7 @@ const desktop = (() => {
     if (!r.name) return r.audioPath ? {...r,audioUrl:convertFileSrc(r.audioPath)} : r;
     return {id:r.id,title:r.name.replace(/\.[^.]+$/,''),sourceFileName:r.name,
       fileSizeBytes:r.fileSizeBytes || 0,durationSec:r.duration,sampleRate:16000,
-      createdAt:new Date(r.created).toISOString(),modelId:r.model,modelName:r.model.replace('faster-whisper-','Whisper '),
+      createdAt:new Date(r.created).toISOString(),modelId:r.model,modelName:r.model === 'paraformer-zh-int8' ? 'Paraformer 中文极速版' : r.model.replace('faster-whisper-','Whisper '),
       language:r.language,starred:false,audioPath:r.audio,audioUrl:convertFileSrc(r.audio),
       waveform:r.waveform || Array(72).fill(.25),segments:r.segments.map((s,i)=>({id:r.id+'-'+i,startSec:s.start,endSec:s.end,text:s.text}))};
   }
@@ -87,9 +87,9 @@ const modelLibrary = (() => {
   }
 
   async function prepare(saved) {
-    defaultDir = await invoke('default_models_dir');
     const status = document.querySelector('.startup-status');
     if (status) status.textContent = '正在校验本地模型…';
+    defaultDir = await invoke('default_models_dir');
     try {
       startingModels = await scan(saved.modelsDir);
     } catch (error) {

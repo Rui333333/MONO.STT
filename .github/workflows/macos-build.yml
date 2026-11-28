@@ -50,7 +50,7 @@ jobs:
           python -m pip install --only-binary=:all: 'pyinstaller>=6.11,<7' 'faster-whisper==1.2.1' 'ctranslate2==4.9.1' 'av==16.1.0' 'mlx-whisper==0.4.3' 'opencc-python-reimplemented==0.1.7'
           python -m PyInstaller --noconfirm --clean --onedir --target-architecture arm64 \
             --name mono-stt-worker --distpath "$RUNNER_TEMP/worker" --workpath "$RUNNER_TEMP/pyinstaller" \
-            --specpath "$RUNNER_TEMP" --collect-all av --collect-all ctranslate2 \
+            --specpath "$RUNNER_TEMP" --add-data "backend/pinyin_data.txt:." --add-data "backend/PINYIN-LICENSE.txt:." --collect-all av --collect-all ctranslate2 \
             --collect-all mlx --collect-all opencc --collect-all onnxruntime --collect-data faster_whisper --copy-metadata faster-whisper \
             backend/transcribe.py
           "$RUNNER_TEMP/worker/mono-stt-worker/mono-stt-worker" --probe-runtime
@@ -81,7 +81,9 @@ jobs:
         env:
           MONO_SIGNED_UPDATE_BUILD: ${{ inputs.release && '1' || '' }}
         run: |
-          node --test tests/character-json.test.mjs
+          npm --prefix frontend ci
+          npm --prefix frontend test
+          npm --prefix frontend run build
           python -B -m unittest discover -s backend -p "test_*.py"
           cargo test --release --locked --manifest-path src-tauri/Cargo.toml
           npm exec --yes --package=@tauri-apps/cli@2.12.6 -- tauri build --bundles app -- --locked
@@ -130,8 +132,13 @@ jobs:
           model="$RUNNER_TEMP/whisper-tiny"
           python -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download("Systran/faster-whisper-tiny", local_dir=sys.argv[1], allow_patterns=["*.json", "model.bin", "vocabulary.txt"])' "$model"
           set -o pipefail
-          "$worker" ui/sample_zh.wav "$model" "$RUNNER_TEMP/test.wav" '{"computeDevice":"cpu","language":"zh"}' | tee "$RUNNER_TEMP/transcription.jsonl"
+          "$worker" src-tauri/assets/sample_zh.wav "$model" "$RUNNER_TEMP/test.wav" '{"computeDevice":"cpu","language":"zh"}' | tee "$RUNNER_TEMP/transcription.jsonl"
           python -c 'import json, sys; results=[json.loads(line) for line in open(sys.argv[1])]; assert any(r.get("kind")=="result" and r.get("device")=="cpu" and r.get("segments") for r in results), results' "$RUNNER_TEMP/transcription.jsonl"
+          test -s "$(dirname "$worker")/_internal/pinyin_data.txt"
+          model="$RUNNER_TEMP/paraformer-zh-int8"
+          python -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download("csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07", revision="52f0cdb5bdde9533c62f2a49c9ec073ab8139820", local_dir=sys.argv[1], allow_patterns=["model.int8.onnx", "tokens.txt"])' "$model"
+          "$worker" src-tauri/assets/sample_zh.wav "$model" "$RUNNER_TEMP/paraformer.wav" '{"computeDevice":"cpu","language":"zh"}' | tee "$RUNNER_TEMP/paraformer.jsonl"
+          python -c 'import json, sys; results=[json.loads(line) for line in open(sys.argv[1])]; assert any(row.get("kind")=="result" and row.get("language")=="zh" and any(segment.get("words") for segment in row.get("segments", [])) for row in results), results' "$RUNNER_TEMP/paraformer.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: MONO.STT-macOS-arm64
