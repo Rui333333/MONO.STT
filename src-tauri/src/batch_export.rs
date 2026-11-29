@@ -10,13 +10,13 @@ pub async fn export_zip(
     app: tauri::AppHandle,
     name: String,
     entries: Vec<Entry>,
-) -> Result<bool, String> {
+) -> Result<Option<serde_json::Value>, String> {
     if entries.is_empty()
         || entries
             .iter()
-            .any(|(_, ext, _)| !matches!(ext.as_str(), "srt" | "txt"))
+            .any(|(_, ext, _)| !matches!(ext.as_str(), "srt" | "txt" | "json"))
     {
-        return Err("请选择转录记录和 SRT 或 TXT 格式".into());
+        return Err("请选择转录记录和 SRT、TXT 或逐字 JSON 格式".into());
     }
     let Some(path) = app
         .dialog()
@@ -25,16 +25,19 @@ pub async fn export_zip(
         .set_file_name(name)
         .blocking_save_file()
     else {
-        return Ok(false);
+        return Ok(None);
     };
     let path = path.into_path().map_err(|error| error.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || write_zip(&path, entries))
-        .await
-        .map_err(|error| error.to_string())??;
-    Ok(true)
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        write_zip(&path, entries)?;
+        Ok::<_, String>(path)
+    })
+    .await
+    .map_err(|error| error.to_string())??;
+    crate::export_feedback::ExportLocation::remember(&app, &path).map(Some)
 }
 
-fn filename_stem(title: &str) -> String {
+pub(crate) fn filename_stem(title: &str) -> String {
     let mut stem: String = title
         .trim()
         .chars()

@@ -35,7 +35,7 @@ impl Activity {
         }
         if update {
             if active.tasks > 0 {
-                return Err("请等录音、转录或模型下载结束，再安装更新。".into());
+                return Err("请等转录或模型下载结束，再安装更新。".into());
             }
             active.updating = true;
         } else {
@@ -113,7 +113,11 @@ pub async fn install_app_update(
             },
         )
         .await
-        .map_err(update_error)
+        .map_err(update_error)?;
+    #[cfg(not(target_os = "windows"))]
+    app.restart();
+    #[cfg(target_os = "windows")]
+    Ok(())
 }
 
 fn update_error(error: tauri_plugin_updater::Error) -> String {

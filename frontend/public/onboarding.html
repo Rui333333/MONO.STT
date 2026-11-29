@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MONO.STT · 首次设置</title>
+<link rel="icon" href="wave-text.svg" type="image/svg+xml">
+<link rel="stylesheet" href="onboarding.css">
+<link rel="stylesheet" href="dropdown.css">
+</head>
+<body>
+
+<section class="window" id="window" aria-label="MONO.STT 首次设置">
+  <aside class="rail" aria-label="设置步骤">
+    <div class="brand">
+      <div class="brand-mark">
+        <img src="wave-text.svg" width="24" alt="">
+        <span>MONO.STT</span>
+      </div>
+      <button type="button" class="theme-btn" id="themeToggle" title="切换浅色/深色主题" aria-label="切换主题"></button>
+    </div>
+
+    <ol class="steps" id="steps"></ol>
+
+    <div class="rail-foot">
+      <span class="dot-ok" aria-hidden="true"></span>
+      <span>LOCAL · OFFLINE</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content" id="content"></div>
+    <footer class="footer" id="actions"></footer>
+  </main>
+</section>
+
+
+
+<script src="theme-transition.js"></script>
+<script src="onboarding.js"></script>
+</body>
+</html>

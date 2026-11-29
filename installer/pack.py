@@ -14,6 +14,8 @@ def pack(build: Path, runtime: Path, webview: Path, version: str, output: Path) 
         with zipfile.ZipFile(payload, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
             archive.writestr("version.txt", version)
             archive.write(build / "mono-stt.exe", "mono-stt.exe")
+            pinyin_license = Path(__file__).resolve().parent.parent / "backend" / "PINYIN-LICENSE.txt"
+            archive.write(pinyin_license, f"runtime/{pinyin_license.name}")
             maintenance = build / "mono-stt-maintenance.exe"
             if maintenance.is_file():
                 archive.write(maintenance, maintenance.name)

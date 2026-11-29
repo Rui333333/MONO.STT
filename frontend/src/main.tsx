@@ -1,0 +1,39 @@
+import type { ComponentProps } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App.js';
+import { loadSettings } from './lib/preferences-store.js';
+import { MonoDropdown } from './components/widgets.js';
+import type { Settings } from './lib/types';
+
+interface OnboardingDropdown {
+  update(props: ComponentProps<typeof MonoDropdown>): void;
+  unmount(): void;
+}
+
+declare const desktop: { prepare(): Promise<void> };
+declare const startup: { fail(error: unknown): void };
+declare const modelLibrary: { prepare(settings: Settings): Promise<void> };
+declare function openOnboarding(
+  settings: ReturnType<typeof loadSettings>,
+  mountDropdown: (container: Element) => OnboardingDropdown,
+): Promise<Settings>;
+
+async function start() {
+  await desktop.prepare();
+  const settings = loadSettings();
+  document.documentElement.classList.toggle('light', settings.theme !== 'dark');
+  document.documentElement.classList.toggle('dark', settings.theme === 'dark');
+  const configured = await openOnboarding(settings, (container) => {
+    const root = createRoot(container);
+    return {
+      update: (props) => root.render(<MonoDropdown {...props} />),
+      unmount: () => root.unmount(),
+    };
+  });
+  await modelLibrary.prepare(configured);
+  const container = document.getElementById('root');
+  if (!container) throw new Error('缺少桌面应用挂载节点');
+  createRoot(container).render(<App />);
+}
+
+void start().catch(startup.fail);
