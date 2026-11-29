@@ -96,7 +96,12 @@ function useReadingPosition(React, recordId, segmentId, timeline, playing, follo
       clearSearch();
     }
   }
-  return {viewport,visible:outside && playing && timeline && Boolean(segmentId),reveal};
+  function revealSegment(id) {
+    if (!timeline) return;
+    const row = viewport.current?.querySelector(`[data-segment-id="${CSS.escape(id)}"]`);
+    if (row) centerRow(row);
+  }
+  return {viewport,visible:outside && playing && timeline && Boolean(segmentId),reveal,revealSegment};
 }
 
 function indexReadingSegments(segments) {
@@ -180,6 +185,7 @@ function createReadingTimeline(React, jsx, formatTime, DeleteIcon) {
     const lines = Math.max(1, Math.ceil(segment.text.length / 44));
     return jsx('div', {
       'data-reading-row':active ? '' : undefined,
+      'data-segment-id':segment.id,
       className:'reading-row group flex items-start gap-4 -mx-3 px-3 rounded-md',
       style:{'--reading-row-estimate':(lines * 22.5 + 10) + 'px'},
       children:[

@@ -46,7 +46,7 @@ var initialModels = [
       languages: "中文 / 中英混合",
       speedLabel: "极快",
       accuracyLabel: "中文高精度",
-      description: "阿里达摩院开源中文模型，纯 CPU 也可极速转写，原生字级时间戳",
+      description: "纯 CPU 也可极速转写，支持中文字级时间戳、标点与分句",
       recommended: false,
       repoId: "csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07",
       status: "not_downloaded",
@@ -152,6 +152,7 @@ var initialModels = [
   defaultSettings = {
     theme: "light",
     followPlayback: false,
+    readingFontSize: "md",
     modelsDir: "",
     archiveDir: "",
     computeDevice: monoMacOS ? "cpu" : "auto",

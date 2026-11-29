@@ -608,6 +608,7 @@ function App() {
                           ...settings,
                           followPlayback: !settings.followPlayback,
                         })),
+                      readingFontSize: settings.readingFontSize || "md",
                       exportOptions: settings.defaultExportOptions,
                       onChangeExportOptions: (v) =>
                         setSettings((q) => ({

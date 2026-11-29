@@ -1,31 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pause, Play, Volume2 } from 'lucide-react';
 import { formatDuration } from '../lib/formatting.js';
-
-const playbackRates = [1, 1.25, 1.5, 2];
 
 interface AudioPlayerProps {
   waveform: number[];
   durationSec: number;
   audioUrl?: string;
   currentTime: number;
+  playbackRate: number;
+  adjacentSentenceTime(time: number, direction: -1 | 1): number | undefined;
   onSeek(time: number): void;
   onTimeUpdate?(time: number): void;
   onPlayingChange(playing: boolean): void;
-  follow?: boolean;
-  onToggleFollow?(): void;
   onAudioError(error?: unknown): void;
   onAudioProbe(): void;
   audioMissing: boolean;
 }
 
 export function AudioPlayer({
-  waveform, durationSec, audioUrl, currentTime, onSeek, onTimeUpdate,
-  onPlayingChange, follow, onToggleFollow, onAudioError, onAudioProbe, audioMissing,
+  waveform, durationSec, audioUrl, currentTime, playbackRate, adjacentSentenceTime, onSeek, onTimeUpdate,
+  onPlayingChange, onAudioError, onAudioProbe, audioMissing,
 }: AudioPlayerProps) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [rateIndex, setRateIndex] = useState(0);
   const [loadedDuration, setLoadedDuration] = useState(durationSec);
   const duration = Math.max(loadedDuration || durationSec || 1, 1);
   const progress = Math.max(0, Math.min(1, currentTime / duration));
@@ -34,6 +31,14 @@ export function AudioPlayer({
     setLoadedDuration(durationSec);
     setPlaying(false);
   }, [audioUrl, durationSec]);
+
+  useEffect(() => {
+    const player = audio.current;
+    if (player) {
+      player.defaultPlaybackRate = playbackRate;
+      player.playbackRate = playbackRate;
+    }
+  }, [audioUrl, playbackRate]);
 
   useEffect(() => {
     const player = audio.current;
@@ -49,29 +54,61 @@ export function AudioPlayer({
     }
     const player = audio.current;
     if (!player || !audioUrl) return;
-    if (playing) {
+    if (!player.paused) {
       player.pause();
       setPlaying(false);
       return;
     }
-    player.playbackRate = playbackRates[rateIndex];
     player.play().then(() => setPlaying(true)).catch((error: unknown) => {
       setPlaying(false);
       onAudioError(error);
     });
   }
 
-  function cyclePlaybackRate() {
-    const next = (rateIndex + 1) % playbackRates.length;
-    setRateIndex(next);
-    if (audio.current) audio.current.playbackRate = playbackRates[next];
+  function seek(time: number) {
+    const position = Math.max(0, Math.min(time, duration));
+    if (audio.current && audioUrl) audio.current.currentTime = position;
+    onSeek(position);
   }
+
+  const handlePlaybackKey = useEffectEvent((event: KeyboardEvent) => {
+    const player = audio.current;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!player || audioMissing || event.defaultPrevented || event.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="menu"]') ||
+        document.querySelector('dialog[open], [aria-modal="true"], .reading-export-panel')) return;
+
+    switch (event.key) {
+      case ' ':
+        if (target?.closest('button, [role="button"], a[href]')) return;
+        event.preventDefault();
+        if (!event.repeat) togglePlayback();
+        break;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        event.preventDefault();
+        seek(player.currentTime + (event.key === 'ArrowLeft' ? -5 : 5));
+        break;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        event.preventDefault();
+        const position = adjacentSentenceTime(player.currentTime, event.key === 'ArrowUp' ? -1 : 1);
+        if (position !== undefined) seek(position);
+        break;
+      }
+    }
+  });
+
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => handlePlaybackKey(event);
+    window.addEventListener('keydown', keydown);
+    return () => window.removeEventListener('keydown', keydown);
+  }, []);
 
   function seekWaveform(index: number) {
     const ratio = (index + 0.5) / Math.max(waveform.length, 1);
-    const time = Number((ratio * duration).toFixed(1));
-    onSeek(time);
-    if (audio.current && audioUrl) audio.current.currentTime = time;
+    seek(Number((ratio * duration).toFixed(1)));
   }
 
   function updatePlaying(next: boolean) {
@@ -105,7 +142,8 @@ export function AudioPlayer({
         type="button"
         onClick={togglePlayback}
         disabled={!audioUrl}
-        title={audioUrl ? (playing ? '暂停' : '播放') : '示例记录未绑定本地音频文件，点击波形可定位段落'}
+        aria-keyshortcuts="Space"
+        title={audioUrl ? (playing ? '暂停（空格）' : '播放（空格）') : '示例记录未绑定本地音频文件，点击波形可定位段落'}
         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 ${playbackColor} ${audioUrl ? '' : 'cursor-not-allowed'}`}
       >
         {playing ? <Pause className="w-3.5 h-3.5" /> : (
@@ -118,6 +156,8 @@ export function AudioPlayer({
       <div
         role="slider"
         aria-label="音频波形进度"
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
+        title="← / → 快退或快进 5 秒，↑ / ↓ 跳到上一句或下一句"
         aria-valuemin={0}
         aria-valuemax={Math.round(duration)}
         aria-valuenow={Math.round(currentTime)}
@@ -141,17 +181,6 @@ export function AudioPlayer({
       <span className="font-mono text-[11.5px] tabular-nums text-neutral-400 dark:text-neutral-500 w-10 shrink-0">
         {formatDuration(duration)}
       </span>
-      {audioUrl && (
-        <button type="button" onClick={cyclePlaybackRate}
-          className="px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 rounded transition-colors whitespace-nowrap shrink-0">
-          {playbackRates[rateIndex]}x
-        </button>
-      )}
-      {onToggleFollow && (
-        <button type="button" className="reading-follow" aria-pressed={follow} onClick={onToggleFollow}>
-          滚动跟随
-        </button>
-      )}
     </div>
   );
 }

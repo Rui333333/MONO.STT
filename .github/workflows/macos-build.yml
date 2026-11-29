@@ -47,10 +47,13 @@ jobs:
       - name: Prepare the embedded transcriber
         run: |
           test "$(uname -m)" = arm64
+          python -B backend/fetch_ct_punc.py "$RUNNER_TEMP"
           python -m pip install --only-binary=:all: 'pyinstaller>=6.11,<7' 'faster-whisper==1.2.1' 'ctranslate2==4.9.1' 'av==16.1.0' 'mlx-whisper==0.4.3' 'opencc-python-reimplemented==0.1.7'
           python -m PyInstaller --noconfirm --clean --onedir --target-architecture arm64 \
             --name mono-stt-worker --distpath "$RUNNER_TEMP/worker" --workpath "$RUNNER_TEMP/pyinstaller" \
             --specpath "$RUNNER_TEMP" --add-data "$GITHUB_WORKSPACE/backend/pinyin_data.txt:." \
+            --add-data "$RUNNER_TEMP/ct-punc.int8.onnx:." \
+            --add-data "$GITHUB_WORKSPACE/backend/CT-PUNC-LICENSE.txt:." \
             --add-data "$GITHUB_WORKSPACE/backend/PINYIN-LICENSE.txt:." --collect-all av --collect-all ctranslate2 \
             --collect-all mlx --collect-all opencc --collect-all onnxruntime --collect-data faster_whisper --copy-metadata faster-whisper \
             backend/transcribe.py
@@ -136,10 +139,11 @@ jobs:
           "$worker" src-tauri/assets/sample_zh.wav "$model" "$RUNNER_TEMP/test.wav" '{"computeDevice":"cpu","language":"zh"}' | tee "$RUNNER_TEMP/transcription.jsonl"
           python -c 'import json, sys; results=[json.loads(line) for line in open(sys.argv[1])]; assert any(r.get("kind")=="result" and r.get("device")=="cpu" and r.get("segments") for r in results), results' "$RUNNER_TEMP/transcription.jsonl"
           test -s "$(dirname "$worker")/_internal/pinyin_data.txt"
+          test -s "$(dirname "$worker")/_internal/ct-punc.int8.onnx"
           model="$RUNNER_TEMP/paraformer-zh-int8"
           python -c 'from huggingface_hub import snapshot_download; import sys; snapshot_download("csukuangfj/sherpa-onnx-paraformer-zh-int8-2025-10-07", revision="52f0cdb5bdde9533c62f2a49c9ec073ab8139820", local_dir=sys.argv[1], allow_patterns=["model.int8.onnx", "tokens.txt"])' "$model"
           "$worker" src-tauri/assets/sample_zh.wav "$model" "$RUNNER_TEMP/paraformer.wav" '{"computeDevice":"cpu","language":"zh"}' | tee "$RUNNER_TEMP/paraformer.jsonl"
-          python -c 'import json, sys; results=[json.loads(line) for line in open(sys.argv[1])]; assert any(row.get("kind")=="result" and row.get("language")=="zh" and any(segment.get("words") for segment in row.get("segments", [])) for row in results), results' "$RUNNER_TEMP/paraformer.jsonl"
+          python -c 'import json, sys; results=[json.loads(line) for line in open(sys.argv[1])]; assert any(row.get("kind")=="result" and row.get("language")=="zh" and any(segment.get("words") and segment["text"].endswith(("。", "？")) for segment in row.get("segments", [])) for row in results), results' "$RUNNER_TEMP/paraformer.jsonl"
       - uses: actions/upload-artifact@v4
         with:
           name: MONO.STT-macOS-arm64

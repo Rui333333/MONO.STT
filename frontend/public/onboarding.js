@@ -16,36 +16,16 @@ const HEADERS = [
   { title: '配置已完成', desc: '所有环境检查均已通过，点击下方按钮即可进入 MONO.STT。' }
 ];
 
-const MODELS = [
-  {
-    id: 'whisper-large-v3-turbo',
-    name: 'Whisper large-v3-turbo',
-    size: '1.62 GB',
-    rec: true,
-    desc: '速度与精度均衡，适合中英文日常转录',
-  },
-  {
-    id: 'whisper-large-v3',
-    name: 'Whisper large-v3',
-    size: '3.09 GB',
-    rec: false,
-    desc: '完整规模，多语种与复杂口音识别率最高',
-  }
-];
-
 const bridge = parent.onboardingBridge;
 const macOS = /Macintosh/.test(navigator.userAgent);
-const supported = new Map([
-  ['whisper-large-v3-turbo', 'faster-whisper-large-v3-turbo'],
-  ['whisper-large-v3', 'faster-whisper-large-v3'],
-]);
+const MODELS = bridge.models;
 const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const state = {
   step: 0,
   device: macOS || bridge.settings.computeDevice === 'cpu' ? 'CPU' : 'GPU',
-  model: [...supported].find(([,id])=>id===bridge.model)?.[0] || 'whisper-large-v3-turbo',
-  readyModels: {},
+  model: MODELS.find(model => model.id === bridge.model)?.id || MODELS[0].id,
+  readyModels: new Set(),
   tested: false,
   busy: false,
   busyAction: '',
@@ -58,7 +38,7 @@ const state = {
 
 const $ = id => document.getElementById(id);
 const currentModel = () => MODELS.find(m => m.id === state.model) || MODELS[0];
-const isModelReady = (id = state.model) => Boolean(state.readyModels[id]);
+const isModelReady = (id = state.model) => state.readyModels.has(id);
 
 function viewDevice() {
   const gpu = state.hardware?.adapters?.find(item => /nvidia/i.test(item.name)) || state.hardware?.adapters?.[0];
@@ -122,7 +102,7 @@ function viewModel() {
       state.verifying ? '正在校验模型文件完整性' : '正在下载当前文件 · ' + (state.bytes / 1048576).toFixed(1) + ' MB';
     barLeft = `<span>${status}</span>`;
   } else if (ready) {
-    barLeft = `<span class="ready-flag"><span class="dot-ok"></span>${selected.name} 已校验就绪</span>`;
+    barLeft = `<span class="ready-flag"><span class="dot-ok"></span>${escapeText(selected.name)} 已校验就绪</span>`;
   } else {
     barLeft = `<span>${selected.size} · 尚未配置</span>`;
   }
@@ -133,15 +113,15 @@ function viewModel() {
         const active = state.model === m.id;
         const mReady = isModelReady(m.id);
         return `
-          <button type="button" class="model-row" data-action="model-${m.id}" aria-pressed="${active}" ${state.busy ? 'disabled' : ''}>
+          <button type="button" class="model-row" data-action="model-${escapeText(m.id)}" aria-pressed="${active}" ${state.busy ? 'disabled' : ''}>
             <div class="model-row-left">
               <span class="radio-dot" aria-hidden="true"></span>
               <div class="model-row-info">
                 <div class="model-row-name">
-                  <span>${m.name}</span>
-                  ${m.rec ? `<span class="tag-rec">推荐</span>` : ''}
+                  <span>${escapeText(m.name)}</span>
+                  ${m.recommended ? `<span class="tag-rec">推荐</span>` : ''}
                 </div>
-                <div class="model-row-desc">${m.desc}</div>
+                <div class="model-row-desc">${escapeText(m.description)}</div>
               </div>
             </div>
             <div class="model-row-right">
@@ -211,7 +191,7 @@ function viewTest() {
     ${state.tested ? `
       <div class="transcript">
         <div class="transcript-meta">
-          <span>${currentModel().name} · ${state.device}</span>
+          <span>${escapeText(currentModel().name)} · ${escapeText(state.result.device?.toUpperCase() || state.device)}</span>
           <span>耗时 ${state.result.elapsed.toFixed(2)}s</span>
         </div>
         ${state.result.segments.map(segment => `<div class="transcript-line">
@@ -232,7 +212,7 @@ function viewDone() {
       </div>
       <div class="spec-row">
         <span class="spec-key">语音模型</span>
-        <span class="spec-val"><span class="dot-ok"></span>${currentModel().name}</span>
+        <span class="spec-val"><span class="dot-ok"></span>${escapeText(currentModel().name)}</span>
       </div>
       <div class="spec-row">
         <span class="spec-key">试转录验证</span>
@@ -332,7 +312,7 @@ async function perform(action, note, operation) {
 async function scanDirectory(directory) {
   const installed = await bridge.scan(directory);
   state.modelsDir = directory;
-  state.readyModels = Object.fromEntries([...supported].map(([name,id]) => [name, installed.includes(id)]));
+  state.readyModels = new Set(installed);
 }
 
 async function detect() {
@@ -371,7 +351,7 @@ $('window').addEventListener('click', async event => {
   if (state.busy) return;
   if (state.step === 2 && ['next','back'].includes(action)) sampleAudio.pause();
   state.note = '';
-  const model = supported.get(state.model);
+  const model = state.model;
   const options = () => ({
     modelsDir:state.modelsDir, computeDevice:state.device === 'GPU' ? 'cuda' : 'cpu',
     cpuThreads:bridge.settings.cpuThreads, language:'zh', vadFilter:false,
@@ -382,8 +362,11 @@ $('window').addEventListener('click', async event => {
   if (action === 'local') return perform('local', '正在选择已有模型…', async () => {
     const folder = await bridge.pick(state.modelsDir);
     if (folder) {
-      const suffix = /[\\/](faster-whisper-large-v3(?:-turbo)?)[\\/]?$/i;
-      await scanDirectory(folder.replace(suffix,''));
+      const basename = folder.split(/[\\/]/).filter(Boolean).at(-1)?.toLowerCase();
+      const root = MODELS.some(entry => entry.id === basename)
+        ? folder.replace(/[^\\/]+[\\/]*$/, '')
+        : folder;
+      await scanDirectory(root);
       state.tested = false;
       state.note = isModelReady() ? '已找到所选模型。' : '该目录没有通过校验的所选模型，请检查文件是否与内置版本一致。';
     } else state.note = '';

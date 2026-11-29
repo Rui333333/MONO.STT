@@ -60,8 +60,11 @@ if (-not $BundleOnly) {
     }
 
 }
-if ($PrepareOnly) { return }
 if (!(Test-Path -LiteralPath (Join-Path $runtime 'python.exe'))) { throw '请先准备 Windows 推理运行库。' }
+python -B backend/fetch_ct_punc.py $runtime
+if ($LASTEXITCODE -ne 0) { throw '中文标点模型准备失败。' }
+Copy-Item -LiteralPath 'backend/CT-PUNC-LICENSE.txt' -Destination $runtime
+if ($PrepareOnly) { return }
 
 if ($WindowsSignScript) {
     $WindowsSignScript = (Resolve-Path -LiteralPath $WindowsSignScript).Path
