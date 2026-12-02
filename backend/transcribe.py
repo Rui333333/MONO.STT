@@ -1,5 +1,6 @@
 """Convert the first audio stream to a seekable WAV and emit JSON lines."""
 import errno
+import gc
 import hashlib
 import shutil
 import json
@@ -116,9 +117,93 @@ SAMPLE_RATE = 16000
 DISK_RESERVE = 128 * 1024 * 1024
 MAX_WAV_DATA = (1 << 32) - 64
 RESUME_OVERLAP = 12
+CPU_WINDOW_THRESHOLD_SEC = 600.0
+CPU_WINDOW_SEC = 300.0
+CPU_WINDOW_OVERLAP_SEC = 2.0
+CPU_WINDOW_SEARCH_RADIUS_SEC = 15.0
 CT_PUNC_NAME = "ct-punc.int8.onnx"
 CT_PUNC_SIZE = 75_519_198
 CT_PUNC_SHA256 = "65a3fb9f5ad7bfb96bf69e0dc4481df97f6ee60513c1d94ce981ba6effd524b1"
+
+
+def effective_cpu_threads(options, platform=None, cpu_count=None):
+    plat = sys.platform if platform is None else platform
+    cores = (os.cpu_count() or 4) if cpu_count is None else max(1, int(cpu_count))
+    default_threads = 4 if plat == "darwin" else 8
+    requested = max(1, int(options.get("cpuThreads", default_threads)))
+    if plat == "darwin":
+        cap = 4 if cores <= 10 else max(4, cores // 2)
+        return min(requested, cap)
+    return requested
+
+
+def configure_worker_limits(options):
+    threads = effective_cpu_threads(options)
+    if sys.platform == "darwin":
+        for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+            os.environ[var] = str(threads)
+        try:
+            os.nice(10)
+        except OSError:
+            pass
+    return threads
+
+
+def find_quiet_split(wav_path, target_sec, duration, search_radius=CPU_WINDOW_SEARCH_RADIUS_SEC):
+    """Find the quietest ~300ms pause near target_sec so windows split between sentences."""
+    import numpy as np
+
+    lo = max(0.0, target_sec - search_radius)
+    hi = min(duration, target_sec + search_radius)
+    if hi - lo < 0.6:
+        return target_sec
+    start_sec, audio = read_wav_window(wav_path, lo, hi)
+    step = int(0.05 * SAMPLE_RATE)       # 50ms hop
+    win_blocks = 6                        # 300ms silence window
+    n_blocks = audio.size // step
+    if n_blocks <= win_blocks:
+        return target_sec
+    energies = (audio[: n_blocks * step].reshape(n_blocks, step) ** 2).mean(axis=1)
+    csum = np.concatenate(([0.0], np.cumsum(energies, dtype=np.float64)))
+    rolling = (csum[win_blocks:] - csum[:-win_blocks]) / win_blocks
+    best_idx = int(np.argmin(rolling))
+    return start_sec + (best_idx + win_blocks / 2.0) * 0.05
+
+
+def plan_audio_windows(duration, boundary=0.0, window_sec=CPU_WINDOW_SEC, overlap_sec=CPU_WINDOW_OVERLAP_SEC,
+                       split_finder=None):
+    start = max(0.0, boundary - RESUME_OVERLAP) if boundary > 0 else 0.0
+    if start >= duration:
+        return []
+    windows = []
+    cursor = start
+    while cursor < duration:
+        target = cursor + window_sec
+        if target >= duration - 15.0:
+            windows.append((cursor, duration))
+            break
+        split_at = split_finder(target) if split_finder else target
+        split_at = max(cursor + 30.0, min(duration, float(split_at)))
+        windows.append((cursor, split_at))
+        if split_at >= duration:
+            break
+        cursor = max(cursor + 1.0, split_at - overlap_sec)
+    return windows
+
+
+def read_wav_window(wav_path, start_sec, end_sec):
+    import numpy as np
+
+    with wave.open(str(wav_path), "rb") as wav:
+        total_frames = wav.getnframes()
+        start_frame = max(0, min(total_frames, int(round(start_sec * SAMPLE_RATE))))
+        end_frame = max(start_frame, min(total_frames, int(round(end_sec * SAMPLE_RATE))))
+        wav.setpos(start_frame)
+        samples = np.frombuffer(wav.readframes(end_frame - start_frame), dtype="<i2")
+    audio = samples.astype(np.float32)
+    del samples
+    audio /= 32768.0
+    return start_frame / SAMPLE_RATE, audio
 
 
 def trim_overlap(segment, offset, boundary, previous, display_text=str):
@@ -251,9 +336,14 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
     else:
         emit("status", message=f"加载模型 · {label}")
     hotwords, correction_pattern, replacements = transcription_terms(options)
+    use_windowed_cpu = (
+        device == "cpu"
+        and isinstance(audio, (str, Path))
+        and (duration - boundary) > CPU_WINDOW_THRESHOLD_SEC
+    )
     offset = 0.0
     model_audio = str(audio)
-    if boundary > 0:
+    if boundary > 0 and not use_windowed_cpu:
         import numpy as np
         with wave.open(str(audio), "rb") as wav:
             frame = max(0, int((boundary - RESUME_OVERLAP) * SAMPLE_RATE))
@@ -267,10 +357,13 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
     language = options.get("_resumeLanguage") or (requested_language if requested_language in {"zh", "en", "ja"} else None)
     prompt = "以下是普通话录音的简体中文逐字稿，保留口语内容并使用中文标点。" if language == "zh" else None
     if device == "metal":
+        import mlx.core as mx
         import mlx_whisper
         import numpy as np
         from types import SimpleNamespace
 
+        if hasattr(mx, "set_cache_limit"):
+            mx.set_cache_limit(512 * 1024 * 1024)
         if isinstance(model_audio, str):
             with wave.open(model_audio, "rb") as wav:
                 model_audio = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(np.float32)
@@ -282,69 +375,115 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
         for other in ("model.safetensors", "weights.safetensors", "weights.npz"):
             if other != weights[0] and (mlx_dir / other).exists():
                 raise ValueError(f"请移除当前 MLX 模型目录里的其他权重文件：{other}")
-        transcription = mlx_whisper.transcribe(
-            model_audio, path_or_hf_repo=str(mlx_dir), language=language, verbose=None,
-            initial_prompt=" ".join(value for value in (prompt, hotwords) if value) or None,
-            word_timestamps=True,
-        )
+        try:
+            transcription = mlx_whisper.transcribe(
+                model_audio, path_or_hf_repo=str(mlx_dir), language=language, verbose=None,
+                initial_prompt=" ".join(value for value in (prompt, hotwords) if value) or None,
+                word_timestamps=True,
+            )
+        finally:
+            if hasattr(mx, "clear_cache"):
+                mx.clear_cache()
         info = SimpleNamespace(language=transcription["language"])
+        emit("language", language=info.language)
         segments = (SimpleNamespace(start=row["start"], end=row["end"], text=row["text"],
                                     words=[SimpleNamespace(**word) for word in row.get("words", [])])
                     for row in transcription["segments"])
     else:
         from faster_whisper import WhisperModel
+        threads = effective_cpu_threads(options)
         model = WhisperModel(str(model_dir), device=device, device_index=device_index,
                              compute_type=compute_type,
-                             local_files_only=True, cpu_threads=int(options.get("cpuThreads", 8)))
-        segments, info = model.transcribe(model_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
-                                          hotwords=hotwords, language=language,
-                                          initial_prompt=prompt, word_timestamps=True)
-    emit("language", language=info.language)
-    if info.language == "zh":
-        from opencc import OpenCC
-        convert = OpenCC("t2s").convert
-    else:
-        def convert(text):
-            return text
-    def display_text(text):
-        return correct_timed_words(convert(text), [], correction_pattern, replacements)[0]
+                             local_files_only=True, cpu_threads=threads)
+        if not use_windowed_cpu:
+            segments, info = model.transcribe(model_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
+                                              hotwords=hotwords, language=language,
+                                              initial_prompt=prompt, word_timestamps=True)
+            emit("language", language=info.language)
+
+    def make_converter(lang):
+        if lang == "zh":
+            from opencc import OpenCC
+            return OpenCC("t2s").convert
+        return lambda text: text
 
     result = None if options.get("_streamSegmentsOnly") else []
     last_progress = -1
     emitted = False
-    try:
-        for segment in segments:
+    detected_language = None if use_windowed_cpu else info.language
+    convert = make_converter(detected_language) if detected_language is not None else (lambda text: text)
+
+    def display_text(text):
+        return correct_timed_words(convert(text), [], correction_pattern, replacements)[0]
+
+    def process_segments(seg_iter, seg_offset, active_boundary, prev_text):
+        nonlocal last_progress, emitted
+        last_end = active_boundary
+        tail_text = prev_text
+        for segment in seg_iter:
             if not isfinite(segment.start) or not isfinite(segment.end):
                 continue
-            if boundary and segment.start + offset < boundary:
-                row = trim_overlap(segment, offset, boundary, options.get("_resumeText", ""), display_text)
+            if active_boundary and segment.start + seg_offset < active_boundary:
+                row = trim_overlap(segment, seg_offset, active_boundary, tail_text, display_text)
                 if row is None:
                     continue
                 start, end, text, words = row
             else:
-                start, end, text = segment.start + offset, segment.end + offset, segment.text.strip()
+                start, end, text = segment.start + seg_offset, segment.end + seg_offset, segment.text.strip()
                 words = segment.words or []
             start, end = max(0.0, start), min(duration, end)
             if start >= end:
                 continue
             if text:
                 text = convert(text)
-                aligned = timed_words(words, offset, start, end, text, convert)
+                aligned = timed_words(words, seg_offset, start, end, text, convert)
                 text, aligned = correct_timed_words(text, aligned, correction_pattern, replacements)
                 row = dict(start=start, end=end, text=text, words=aligned)
                 if result is not None:
                     result.append(row)
                 emit("segment", **row)
                 emitted = True
+                last_end = max(last_end, end)
+                tail_text = text
             progress = min(99, int(100 * end / duration))
             if progress > last_progress:
                 emit("status", message=f"正在转写 · {label} · {progress}%")
                 last_progress = progress
+        return last_end, tail_text
+
+    try:
+        if use_windowed_cpu:
+            active_boundary = boundary
+            tail_text = options.get("_resumeText", "")
+            windows = plan_audio_windows(
+                duration, boundary,
+                split_finder=lambda target: find_quiet_split(audio, target, duration),
+            )
+            for win_start, win_end in windows:
+                win_offset, win_audio = read_wav_window(audio, win_start, win_end)
+                win_segments, win_info = model.transcribe(
+                    win_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
+                    hotwords=hotwords, language=detected_language or language,
+                    initial_prompt=prompt, word_timestamps=True,
+                )
+                if detected_language is None:
+                    detected_language = win_info.language
+                    emit("language", language=detected_language)
+                    convert = make_converter(detected_language)
+                active_boundary, tail_text = process_segments(win_segments, win_offset, active_boundary, tail_text)
+                del win_audio
+                gc.collect()
+                win_progress = min(99, int(100 * win_end / duration))
+                if win_progress > last_progress:
+                    emit("status", message=f"正在转写 · {label} · {win_progress}%")
+                    last_progress = win_progress
+        else:
+            process_segments(segments, offset, boundary, options.get("_resumeText", ""))
     except (RuntimeError, ValueError) as error:
         if boundary and emitted:
             raise ResumeInterrupted(str(error)) from error
         raise
-    summary = dict(duration=duration, language=info.language, device=device, computeType=compute_type)
+    summary = dict(duration=duration, language=detected_language or language or "zh", device=device, computeType=compute_type)
     if result is not None:
         summary["segments"] = result
     return summary
@@ -857,7 +996,7 @@ def recognize_paraformer(wav_path, folder, requested_device, duration, options):
 
     available = ort.get_available_providers()
     sess_opts = ort.SessionOptions()
-    sess_opts.intra_op_num_threads = int(options.get("cpuThreads", 4))
+    sess_opts.intra_op_num_threads = effective_cpu_threads(options)
     sess_opts.inter_op_num_threads = 1
     sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
@@ -1032,6 +1171,7 @@ def extract_audio(source, output):
 
 def main():
     options = json.loads(sys.argv[4]) if len(sys.argv)>4 else {}
+    configure_worker_limits(options)
     source, folder, output = map(Path, sys.argv[1:4])
     is_paraformer = folder.name == "paraformer-zh-int8"
     if not (folder / "model.bin").is_file() and not is_paraformer:

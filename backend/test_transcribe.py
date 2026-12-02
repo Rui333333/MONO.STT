@@ -125,3 +125,38 @@ class CorrectionTimingTests(unittest.TestCase):
         self.assertIn(Path(sys.executable).resolve().parent, dirs)
         self.assertIn(worker_dir.parent / "runtime", dirs)
         self.assertIn(Path("C:/app/models"), dirs)
+
+    def test_macos_cpu_thread_cap_leaves_headroom_for_desktop(self):
+        from backend.transcribe import effective_cpu_threads
+
+        self.assertEqual(effective_cpu_threads({"cpuThreads": 8}, platform="darwin", cpu_count=10), 4)
+        self.assertEqual(effective_cpu_threads({}, platform="darwin", cpu_count=10), 4)
+        self.assertEqual(effective_cpu_threads({"cpuThreads": 8}, platform="darwin", cpu_count=16), 8)
+        self.assertEqual(effective_cpu_threads({"cpuThreads": 8}, platform="win32", cpu_count=10), 8)
+
+    def test_plan_audio_windows_splits_long_audio_with_overlap(self):
+        from backend.transcribe import plan_audio_windows
+
+        windows = plan_audio_windows(1000.0, boundary=0.0, window_sec=300.0, overlap_sec=2.0)
+        self.assertEqual(windows, [(0.0, 300.0), (298.0, 598.0), (596.0, 896.0), (894.0, 1000.0)])
+        resumed = plan_audio_windows(1000.0, boundary=600.0, window_sec=300.0, overlap_sec=2.0)
+        self.assertEqual(resumed, [(588.0, 888.0), (886.0, 1000.0)])
+
+    def test_find_quiet_split_snaps_to_silent_pause(self):
+        import tempfile
+        import wave
+        from pathlib import Path
+        import numpy as np
+        from backend.transcribe import SAMPLE_RATE, find_quiet_split
+
+        # 40s loud tone with a 1s silent pause centered at 16.5s (target=20s)
+        samples = np.full(40 * SAMPLE_RATE, 12000, dtype="<i2")
+        samples[16 * SAMPLE_RATE : 17 * SAMPLE_RATE] = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            wav_path = Path(tmp) / "test.wav"
+            with wave.open(str(wav_path), "wb") as wav:
+                wav.setparams((1, 2, SAMPLE_RATE, 0, "NONE", "not compressed"))
+                wav.writeframes(samples.tobytes())
+            split_at = find_quiet_split(wav_path, target_sec=20.0, duration=40.0, search_radius=10.0)
+        self.assertGreaterEqual(split_at, 16.0)
+        self.assertLessEqual(split_at, 17.0)

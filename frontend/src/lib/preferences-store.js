@@ -156,7 +156,7 @@ var initialModels = [
     modelsDir: "",
     archiveDir: "",
     computeDevice: monoMacOS ? "cpu" : "auto",
-    cpuThreads: 8,
+    cpuThreads: monoMacOS ? 4 : 8,
     mirrorSource: "hf-mirror",
     defaultExportFormat: "markdown",
     defaultExportOptions: {
