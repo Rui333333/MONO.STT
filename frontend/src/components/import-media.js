@@ -170,13 +170,13 @@ function ImportMediaPage({
       }),
       jsxRuntime.jsxs("div", {
         className:
-          "h-12 px-5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-950 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12px] text-neutral-600 dark:text-neutral-400 shrink-0",
+          "h-12 px-5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-950 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12px] text-neutral-600 dark:text-[var(--dark-text-secondary)] shrink-0",
         children: [
           jsxRuntime.jsxs("div", {
             className: "flex items-center gap-2",
             children: [
               jsxRuntime.jsx("span", {
-                className: "text-neutral-400 dark:text-neutral-500",
+                className: "text-neutral-400 dark:text-[var(--dark-text-muted)]",
                 children: "语种",
               }),
               jsxRuntime.jsx("div", {
@@ -191,7 +191,7 @@ function ImportMediaPage({
                           ...a,
                           language: R.value,
                         }),
-                      className: `px-2 py-0.5 rounded border transition-colors whitespace-nowrap ${a.language === R.value ? "bg-neutral-950 border-neutral-950 text-white dark:bg-[#23252a] dark:border-[#4b4f58] dark:text-[#E5EAF3] font-medium" : "border-transparent hover:text-neutral-950 dark:hover:text-[#E5EAF3]"}`,
+                      className: `px-2 py-0.5 rounded border transition-colors whitespace-nowrap ${a.language === R.value ? "bg-neutral-950 border-neutral-950 text-white dark:bg-[#23252a] dark:border-[#4b4f58] dark:text-[var(--dark-text-strong)] font-medium" : "border-transparent hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)]"}`,
                       children: R.label,
                     },
                     R.value,

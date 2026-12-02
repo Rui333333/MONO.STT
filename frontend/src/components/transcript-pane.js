@@ -20,7 +20,7 @@ import {
   renderSrt,
 } from "../lib/exports.js";
 import * as jsxRuntime from "react/jsx-runtime";
-import { Search, X, Plus } from "lucide-react";
+import { Search, X, Plus, ArrowUp, LocateFixed } from "lucide-react";
 import {
   MonoReadingMenu,
   MonoFeishuExport,
@@ -28,6 +28,9 @@ import {
   MonoReadingPreview,
 } from "./widgets.js";
 import { AudioPlayer } from "./AudioPlayer";
+
+const playbackRates = [1, 1.25, 1.5, 2];
+
 function TranscriptPane({
   record: baseRecord,
   onUpdateRecord: onUpdateRecord,
@@ -36,6 +39,7 @@ function TranscriptPane({
   onExportComplete: onExportComplete,
   follow,
   onToggleFollow,
+  readingFontSize = "md",
   liveJob,
   onCancelJob,
   onRetryJob,
@@ -56,6 +60,8 @@ function TranscriptPane({
     : baseRecord;
   const [playing, setPlaying] = React.useState(false),
     [visited, setVisited] = React.useState(null);
+  const [rateIndex, setRateIndex] = React.useState(0);
+  const playbackRate = playbackRates[rateIndex];
   let [view, setView] = React.useState("timeline"),
     [currentTime, setCurrentTime] = React.useState(0),
     [searchOpen, setSearchOpen] = React.useState(!1),
@@ -65,6 +71,7 @@ function TranscriptPane({
     [caseSensitive, setCaseSensitive] = React.useState(!1),
     [saveToGlossary, setSaveToGlossary] = React.useState(!0),
     [undoSegments, setUndoSegments] = React.useState(null),
+    [scrolledDown, setScrolledDown] = React.useState(!1),
     [copied, setCopied] = React.useState(!1);
   (React.useEffect(() => {
     (setCurrentTime(0),
@@ -73,6 +80,7 @@ function TranscriptPane({
       setSearchOpen(!1),
       setReplaceOpen(!1),
       setUndoSegments(null),
+      setScrolledDown(!1),
       setPlaying(false));
   }, [record.id]),
     React.useEffect(() => {
@@ -115,7 +123,8 @@ function TranscriptPane({
     ),
     downloadTranscript = async (M) => {
       try {
-        let Q = await exportTranscript(record, M, exportOptions);
+        const snapshot = liveJob ? { ...record, title: `${record.title}（部分稿）` } : record;
+        let Q = await exportTranscript(snapshot, M, exportOptions);
         if (Q) onExportComplete(Q);
       } catch (err) {
         alert(String(err));
@@ -305,6 +314,7 @@ function TranscriptPane({
   const hasTab = (tab) =>
     view === tab || (visited?.recordId === record.id && visited.tabs[tab]);
   return jsxRuntime.jsxs("div", {
+    "data-font-size": readingFontSize,
     className:
       "reading-pane h-full flex flex-col bg-white dark:bg-neutral-950 overflow-hidden",
     children: [
@@ -333,7 +343,7 @@ function TranscriptPane({
                 {
                   type: "button",
                   onClick: () => showTab(M.id),
-                  className: `h-10 border-b-2 transition-colors whitespace-nowrap ${view === M.id ? "border-neutral-950 dark:border-[#CFD3DC] text-neutral-950 dark:text-[#E5EAF3] font-medium" : "border-transparent text-neutral-400 hover:text-neutral-800 dark:hover:text-[#CFD3DC]"}`,
+                  className: `h-10 border-b-2 transition-colors whitespace-nowrap ${view === M.id ? "border-neutral-950 dark:border-[var(--dark-text)] text-neutral-950 dark:text-[var(--dark-text-strong)] font-medium" : "border-transparent text-neutral-400 hover:text-neutral-800 dark:hover:text-[var(--dark-text)]"}`,
                   children: M.label,
                 },
                 M.id,
@@ -346,7 +356,7 @@ function TranscriptPane({
               !liveJob && jsxRuntime.jsx(DeletedSegments, {
                 entries: record.deletedSegments,
                 onRestore: restoreSegment,
-              }, record.id),
+              }, `deleted-${record.id}`),
               jsxRuntime.jsx("button", {
                 type: "button",
                 onClick: () => {
@@ -360,13 +370,21 @@ function TranscriptPane({
                 },
                 title: liveJob ? "文内查找 (Ctrl+F)" : "查找与替换 (Ctrl+F / Ctrl+H)",
                 "aria-pressed": searchOpen,
-                className: `p-1.5 rounded transition-colors ${searchOpen ? "text-neutral-950 dark:text-neutral-50 bg-neutral-100 dark:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-900"}`,
+                className: `p-1.5 rounded transition-colors ${searchOpen ? "text-neutral-950 dark:text-[var(--dark-text-strong)] bg-neutral-100 dark:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-100 dark:hover:bg-neutral-900"}`,
                 children: jsxRuntime.jsx(Search, {
                   className: "w-3.5 h-3.5",
                 }),
               }),
               liveJob
-                ? null
+                ? record.segments.length > 0 && ["srt", "txt"].map((format) =>
+                    jsxRuntime.jsx("button", {
+                      type: "button",
+                      className: "px-2 py-1 rounded border border-neutral-200 dark:border-neutral-800 text-xs whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-900",
+                      title: `导出已保存的部分稿（${format.toUpperCase()}）`,
+                      onClick: () => void downloadTranscript(format),
+                      children: `导出 ${format.toUpperCase()}`,
+                    }, format),
+                  )
                 : jsxRuntime.jsx(
                     MonoReadingMenu,
                     {
@@ -419,7 +437,7 @@ function TranscriptPane({
                       onOptions: onChangeExportOptions,
                       onExport: downloadTranscript,
                     },
-                    record.id,
+                    `menu-${record.id}`,
                   ),
             ],
           }),
@@ -463,15 +481,17 @@ function TranscriptPane({
         children: [
           jsxRuntime.jsx("div", {
             ref: reading.viewport,
-            onScroll: liveJob
-              ? (event) => {
-                  const panel = event.currentTarget;
-                  const distance =
-                    panel.scrollHeight - panel.clientHeight - panel.scrollTop;
-                  if (distance >= 48) draft.pin();
-                  else if (distance < 24) draft.unpin();
-                }
-              : undefined,
+            onScroll: (event) => {
+              const panel = event.currentTarget;
+              const awayFromTop = panel.scrollTop > 120;
+              setScrolledDown((prev) => (prev === awayFromTop ? prev : awayFromTop));
+              if (liveJob) {
+                const distance =
+                  panel.scrollHeight - panel.clientHeight - panel.scrollTop;
+                if (distance >= 48) draft.pin();
+                else if (distance < 24) draft.unpin();
+              }
+            },
             className: "reading-scroll flex-1 overflow-y-auto",
             children: jsxRuntime.jsxs("article", {
               className: "max-w-[740px] mx-auto px-7 sm:px-10 py-8 space-y-6",
@@ -492,11 +512,11 @@ function TranscriptPane({
                       "aria-label": "文档标题",
                       placeholder: "无标题记录",
                       className:
-                        "w-full text-[22px] sm:text-[24px] font-semibold tracking-tight text-neutral-950 dark:text-[#E5EAF3] bg-transparent border-none p-0 focus:outline-none focus:ring-0",
+                        "w-full text-[22px] sm:text-[24px] font-semibold tracking-tight text-neutral-950 dark:text-[var(--dark-text-strong)] bg-transparent border-none p-0 focus:outline-none focus:ring-0",
                     }),
                     jsxRuntime.jsxs("div", {
                       className:
-                        "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-400 dark:text-neutral-500 tabular-nums",
+                        "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-400 dark:text-[var(--dark-text-muted)] tabular-nums",
                       children: [
                         jsxRuntime.jsx("span", {
                           className: "truncate max-w-[240px]",
@@ -576,7 +596,7 @@ function TranscriptPane({
                             type: "button",
                             onClick: appendSegment,
                             className:
-                              "inline-flex items-center gap-1 text-[12px] text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors",
+                              "inline-flex items-center gap-1 text-[12px] text-neutral-400 hover:text-neutral-900 dark:hover:text-[var(--dark-text-strong)] transition-colors",
                             children: [
                               jsxRuntime.jsx(Plus, {
                                 className: "w-3.5 h-3.5",
@@ -601,7 +621,7 @@ function TranscriptPane({
                             rows: 2,
                             placeholder: "补充备注（导出文档时将附于文末）...",
                             className:
-                              "reading-copy w-full text-[13px] text-neutral-600 dark:text-neutral-400 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0",
+                              "reading-copy w-full text-[13px] text-neutral-600 dark:text-[var(--dark-text-secondary)] placeholder:text-neutral-400 dark:placeholder:text-neutral-600 bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0",
                           }),
                         }),
                     ],
@@ -652,6 +672,67 @@ function TranscriptPane({
             onClick: reading.reveal,
             children: "回到当前朗读行",
           }),
+      jsxRuntime.jsxs("div", {
+        className: `reading-dock${!liveJob || record.audioUrl ? " reading-dock-with-player" : ""}`,
+        role: "toolbar",
+        "aria-label": "阅读快捷工具",
+        children: [
+          scrolledDown &&
+            jsxRuntime.jsx("button", {
+              type: "button",
+              className: "reading-dock-btn",
+              title: "回到顶部",
+              "aria-label": "回到顶部",
+              onClick: () => {
+                const panel = reading.viewport.current;
+                if (panel) panel.scrollTo({ top: 0, behavior: "smooth" });
+              },
+              children: jsxRuntime.jsx(ArrowUp, {
+                className: "w-4 h-4",
+                strokeWidth: 1.8,
+              }),
+            }),
+          scrolledDown &&
+            jsxRuntime.jsx("span", {
+              className: "reading-dock-divider",
+              "aria-hidden": true,
+            }),
+          jsxRuntime.jsx("button", {
+            type: "button",
+            className: `reading-dock-btn${follow ? " active" : ""}`,
+            disabled: view !== "timeline" || !onToggleFollow,
+            "aria-pressed": view === "timeline" ? !!follow : undefined,
+            title:
+              view !== "timeline"
+                ? "仅在时间轴视图支持滚动跟随"
+                : follow
+                  ? "滚动跟随：已开启"
+                  : "滚动跟随：已关闭",
+            "aria-label": follow ? "关闭滚动跟随" : "开启滚动跟随",
+            onClick: onToggleFollow,
+            children: jsxRuntime.jsx(LocateFixed, {
+              className: "w-4 h-4",
+              strokeWidth: 1.8,
+            }),
+          }),
+          record.audioUrl && jsxRuntime.jsxs(React.Fragment, {
+            children: [
+              jsxRuntime.jsx("span", {
+                className: "reading-dock-divider",
+                "aria-hidden": true,
+              }),
+              jsxRuntime.jsx("button", {
+                type: "button",
+                className: `reading-dock-btn reading-dock-rate${playbackRate !== 1 ? " active-subtle" : ""}`,
+                title: `切换播放倍速（当前 ${playbackRate}×）`,
+                "aria-label": `切换播放倍速（当前 ${playbackRate}×）`,
+                onClick: () => setRateIndex((index) => (index + 1) % playbackRates.length),
+                children: `${playbackRate}×`,
+              }),
+            ],
+          }),
+        ],
+      }),
       (!liveJob || record.audioUrl) &&
         jsxRuntime.jsx(AudioPlayer, {
           onPlayingChange: (value) => {
@@ -661,11 +742,27 @@ function TranscriptPane({
           onAudioError: readingAudio.failed,
           onAudioProbe: readingAudio.probe,
           audioMissing: readingAudio.missing,
-          follow,
-          onToggleFollow: view === "timeline" ? onToggleFollow : null,
           waveform: record.waveform,
           durationSec: record.durationSec,
           audioUrl: record.audioUrl,
+          playbackRate,
+          adjacentSentenceTime:
+            view === "timeline"
+              ? (time, direction) => {
+                  const position = time + 0.002;
+                  const segments = record.segments;
+                  const current = readingSegmentAt(segments, segmentIndex, position);
+                  const target = direction === 1
+                    ? segments.find((segment) => segment.startSec > position)
+                    : current
+                      ? segments[segments.findIndex((segment) => segment.id === current) - 1]
+                      : segments.findLast((segment) => segment.startSec < position);
+                  if (target) {
+                    reading.revealSegment(target.id);
+                    return target.startSec;
+                  }
+                }
+              : undefined,
           currentTime: currentTime,
           onSeek: (M) => setCurrentTime(M),
           onTimeUpdate: (M) => setCurrentTime(M),

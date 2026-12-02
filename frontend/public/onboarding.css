@@ -37,15 +37,15 @@
     --bg-subtle: #1a1a1e;
     --bg-hover: #222227;
 
-    --ink: #f4f4f5;
-    --ink-2: #a1a1aa;
-    --ink-3: #6b6b75;
+    --ink: var(--dark-text);
+    --ink-2: var(--dark-text-secondary);
+    --ink-3: var(--dark-text-muted);
     --line: #232329;
     --line-strong: #363640;
 
-    --btn-primary-bg: #f4f4f5;
+    --btn-primary-bg: var(--dark-control);
     --btn-primary-fg: #111113;
-    --btn-primary-hover: #ffffff;
+    --btn-primary-hover: var(--dark-control-hover);
 
     --signal: #ff5c2b;
     --ok: #22c55e;

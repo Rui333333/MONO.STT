@@ -1,4 +1,4 @@
-async function openOnboarding(settings, mountDropdown) {
+async function openOnboarding(settings, models, mountDropdown) {
   const store = window.MonoStore;
   if (store.getItem('mono_onboarding_v1')) return settings;
 
@@ -8,6 +8,7 @@ async function openOnboarding(settings, mountDropdown) {
     frame.style.cssText = 'display:block;width:100%;height:100vh;border:0';
     window.onboardingBridge = {
       settings,
+      models,
       mountDropdown,
       model: store.getItem('inkvoice_active_model_v1'),
       invoke: desktop.invoke,

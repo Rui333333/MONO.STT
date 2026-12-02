@@ -116,6 +116,9 @@ SAMPLE_RATE = 16000
 DISK_RESERVE = 128 * 1024 * 1024
 MAX_WAV_DATA = (1 << 32) - 64
 RESUME_OVERLAP = 12
+CT_PUNC_NAME = "ct-punc.int8.onnx"
+CT_PUNC_SIZE = 75_519_198
+CT_PUNC_SHA256 = "65a3fb9f5ad7bfb96bf69e0dc4481df97f6ee60513c1d94ce981ba6effd524b1"
 
 
 def trim_overlap(segment, offset, boundary, previous, display_text=str):
@@ -570,6 +573,112 @@ def paraformer_decode_piece(token_ids, tokens_map, chunk_start, chunk_end, alpha
     return full_text, words
 
 
+def trim_paraformer_overlap(words, boundary):
+    remaining = [
+        {**word, "startSec": max(boundary, word["startSec"])}
+        for word in words
+        if word["endSec"] > boundary and (word["startSec"] + word["endSec"]) / 2 >= boundary
+    ]
+    if not remaining:
+        return "", []
+    remaining[0]["text"] = remaining[0]["text"].lstrip()
+    return "".join(word["text"] for word in remaining), remaining
+
+
+class ParaformerPunctuation:
+    def __init__(self, path):
+        import numpy as np
+        import onnxruntime as ort
+
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 1
+        self.session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+        self.np = np
+        metadata = self.session.get_modelmeta().custom_metadata_map
+        self.tokens = {text: i for i, text in enumerate(metadata["tokens"].split("|"))}
+        self.unknown = self.tokens[metadata["unk_symbol"]]
+        self.labels = metadata["punctuations"].split("|")
+        self.inputs = [item.name for item in self.session.get_inputs()]
+
+    def predict(self, text):
+        tokens = [
+            token for token in re.finditer(r"[A-Za-z0-9]+(?:['.-][A-Za-z0-9]+)*|[^\x00-\x7f]", text)
+            if token.group().isalnum() or token.group().isascii()
+        ]
+        marks = {}
+        # The recognizer's chunks bound the context. Cap individual ONNX calls
+        # as well for corrected text that expands substantially.
+        for start in range(0, len(tokens), 200):
+            block = tokens[start:start + 200]
+            ids = [self.tokens.get(token.group().lower(), self.unknown) for token in block]
+            logits, *_ = self.session.run(None, {
+                self.inputs[0]: self.np.asarray([ids], dtype=self.np.int32),
+                self.inputs[1]: self.np.asarray([len(ids)], dtype=self.np.int32),
+            })
+            for token, label in zip(block, logits[0].argmax(axis=-1)):
+                mark = self.labels[label]
+                if mark in {"，", "。", "？", "、"}:
+                    marks[token.end()] = mark
+        return marks
+
+
+def paraformer_punctuation_dirs(model_dir):
+    worker_dir = Path(__file__).resolve().parent
+    candidates = [
+        worker_dir,
+        worker_dir / "runtime",
+        worker_dir.parent / "runtime",
+        Path(sys.executable).resolve().parent,
+        model_dir.parent,
+    ]
+    return list(dict.fromkeys(candidates))
+
+
+def load_paraformer_punctuation(model_dir):
+    for directory in paraformer_punctuation_dirs(model_dir):
+        path = directory / CT_PUNC_NAME
+        if path.is_file():
+            try:
+                verify_model_file(directory, CT_PUNC_NAME, CT_PUNC_SIZE, CT_PUNC_SHA256)
+            except ValueError:
+                continue
+            return ParaformerPunctuation(path)
+    return None
+
+
+def paraformer_sentences(text, words, start, end, predict, finish_sentence):
+    if not words or "".join(word["text"] for word in words) != text:
+        return [dict(start=start, end=end, text=text, words=words)]
+
+    marks = predict(text)
+    punctuation = frozenset("，。！？、；：,.!?;:")
+    terminal = frozenset("。！？.!?")
+    segments = []
+    sentence = []
+    offset = 0
+    row_start = start
+    for index, word in enumerate(words):
+        offset += len(word["text"])
+        piece = word["text"]
+        if not sentence:
+            piece = piece.lstrip()
+        sentence.append({**word, "text": piece})
+        last = index == len(words) - 1
+        mark = marks.get(offset, "")
+        if last and finish_sentence and not piece.rstrip().endswith(tuple(punctuation)) and mark not in terminal:
+            mark = "。"
+        if mark and not piece.rstrip().endswith(tuple(punctuation)) and text[offset:offset + 1] not in punctuation:
+            timestamp = word["endSec"]
+            sentence.append(dict(text=mark, startSec=timestamp, endSec=timestamp))
+        if last or (sentence[-1]["text"].rstrip().endswith(tuple(terminal)) and row_start < word["endSec"] < end):
+            row_end = end if last else word["endSec"]
+            segments.append(dict(start=row_start, end=row_end,
+                                 text="".join(piece["text"] for piece in sentence), words=sentence))
+            row_start = row_end
+            sentence = []
+    return segments
+
+
 def _fuzzy_pinyin(py):
     if py.startswith(("zh", "ch", "sh")):
         py = py[0] + py[2:]
@@ -779,6 +888,7 @@ def recognize_paraformer(wav_path, folder, requested_device, duration, options):
     output_names = [item.name for item in session.get_outputs()]
     tokens_map = paraformer_load_tokens(tokens_path)
     mel_bank = paraformer_mel_filterbank()
+    punctuation = load_paraformer_punctuation(folder)
 
     _, correction_pattern, replacements = transcription_terms(options)
     homophone_rules = _build_paraformer_homophone_rules(options)
@@ -786,22 +896,21 @@ def recognize_paraformer(wav_path, folder, requested_device, duration, options):
     convert = OpenCC("t2s").convert
 
     boundary = max(0.0, float(options.get("_resumeAt", 0)))
-    offset = max(0.0, boundary - RESUME_OVERLAP) if boundary else 0.0
     if boundary:
         emit("status", message=f"正在从 {int(boundary // 60):02d}:{int(boundary % 60):02d} 继续转写 · {label}")
     else:
         emit("status", message=f"正在转写 · {label} · 0%")
 
     with wave.open(str(wav_path), "rb") as wav:
-        start_frame = min(wav.getnframes(), int(offset * SAMPLE_RATE))
-        wav.setpos(start_frame)
-        raw_bytes = wav.readframes(wav.getnframes() - start_frame)
+        raw_bytes = wav.readframes(wav.getnframes())
     pcm_int16 = np.frombuffer(raw_bytes, dtype="<i2")
     pcm_float = pcm_int16.astype(np.float32) / 32768.0
 
+    # A checkpoint must reuse the same source-aligned chunks as a full run.
     spans = paraformer_split_chunks(
         pcm_float, pcm_int16, SAMPLE_RATE, bool(options.get("vadFilter", True))
     )
+    del pcm_float
     emit("language", language="zh")
 
     result = None if options.get("_streamSegmentsOnly") else []
@@ -810,9 +919,9 @@ def recognize_paraformer(wav_path, folder, requested_device, duration, options):
     frame_shift_sec = lfr_n * 0.01
 
     try:
-        for s_idx, e_idx in spans:
-            chunk_start = offset + s_idx / SAMPLE_RATE
-            chunk_end = min(duration, offset + e_idx / SAMPLE_RATE)
+        for index, (s_idx, e_idx) in enumerate(spans):
+            chunk_start = s_idx / SAMPLE_RATE
+            chunk_end = min(duration, e_idx / SAMPLE_RATE)
             if boundary and chunk_end <= boundary:
                 continue
             chunk_pcm = pcm_int16[s_idx:e_idx].astype(np.float32)
@@ -846,9 +955,20 @@ def recognize_paraformer(wav_path, folder, requested_device, duration, options):
                         w["text"] = convert(w["text"])
                 text, words = correct_timed_words(text, words, correction_pattern, replacements)
                 text, words = paraformer_homophone_correct(text, words, homophone_rules)
-                seg_start = max(boundary, chunk_start) if boundary else chunk_start
-                if seg_start < chunk_end:
-                    row = dict(start=seg_start, end=chunk_end, text=text, words=words)
+                if punctuation:
+                    finish_sentence = index + 1 == len(spans) or spans[index + 1][0] - e_idx >= SAMPLE_RATE
+                    rows = paraformer_sentences(text, words, chunk_start, chunk_end,
+                                                punctuation.predict, finish_sentence)
+                else:
+                    rows = [dict(start=chunk_start, end=chunk_end, text=text, words=words)]
+                for row in rows:
+                    if row["end"] <= boundary:
+                        continue
+                    if row["start"] < boundary:
+                        row["start"] = boundary
+                        row["text"], row["words"] = trim_paraformer_overlap(row["words"], boundary)
+                    if not row["text"]:
+                        continue
                     if result is not None:
                         result.append(row)
                     emit("segment", **row)

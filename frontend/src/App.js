@@ -187,7 +187,7 @@ function App() {
                 options: {
                   language: transcriptionOptions.language,
                   vadFilter: transcriptionOptions.vadFilter,
-                  characterJson: false,
+                  characterJson: true,
                 },
               });
           return [...files.values()];
@@ -433,7 +433,7 @@ function App() {
     onDragLeave: handleDragLeave,
     onDrop: handleDrop,
     className:
-      "h-screen w-screen overflow-hidden flex flex-col bg-white dark:bg-neutral-950 text-neutral-950 dark:text-[#E5EAF3] relative",
+      "h-screen w-screen overflow-hidden flex flex-col bg-white dark:bg-neutral-950 text-neutral-950 dark:text-[var(--dark-text-strong)] relative",
     children: [
       jsxRuntime.jsx("input", {
         ref: fileInput,
@@ -608,6 +608,7 @@ function App() {
                           ...settings,
                           followPlayback: !settings.followPlayback,
                         })),
+                      readingFontSize: settings.readingFontSize || "md",
                       exportOptions: settings.defaultExportOptions,
                       onChangeExportOptions: (v) =>
                         setSettings((q) => ({
@@ -671,12 +672,12 @@ function App() {
             children: [
               jsxRuntime.jsx(Upload, {
                 className:
-                  "w-8 h-8 mx-auto text-neutral-950 dark:text-neutral-50",
+                  "w-8 h-8 mx-auto text-neutral-950 dark:text-[var(--dark-text-strong)]",
                 strokeWidth: 1.5,
               }),
               jsxRuntime.jsx("div", {
                 className:
-                  "text-[16px] font-semibold text-neutral-950 dark:text-neutral-50",
+                  "text-[16px] font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)]",
                 children: "松开以确认转录文件",
               }),
               jsxRuntime.jsxs("div", {
@@ -723,7 +724,7 @@ function App() {
           role: "status",
           "aria-live": "polite",
           className:
-            "fixed top-24 right-4 z-50 px-3.5 py-2 text-[12.5px] font-medium bg-neutral-950 text-white dark:bg-[#23252a] dark:border dark:border-[#4b4f58] dark:text-[#E5EAF3] rounded-md shadow-lg max-w-xs truncate",
+            "fixed top-24 right-4 z-50 px-3.5 py-2 text-[12.5px] font-medium bg-neutral-950 text-white dark:bg-[#23252a] dark:border dark:border-[#4b4f58] dark:text-[var(--dark-text-strong)] rounded-md shadow-lg max-w-xs truncate",
           children: notice,
         }),
     ],

@@ -37,9 +37,9 @@
 .startup-error:empty { display:none; }
 .startup button { border:1px solid #8886; border-radius:6px; padding:5px 13px; font-size:12px; cursor:pointer; }
 .startup-failed .startup-signal rect { animation:none; }
-.dark .startup { background:#0c0c0d; color:#fafafa; --startup-muted:#aaaab2; }
+.dark .startup { background:#0c0c0d; color:var(--dark-text-strong); --startup-muted:var(--dark-text-secondary); }
 @media (prefers-color-scheme:dark) {
-  html:not(.light):not(.dark) .startup { background:#0c0c0d; color:#fafafa; --startup-muted:#aaaab2; }
+  html:not(.light):not(.dark) .startup { background:#0c0c0d; color:var(--dark-text-strong); --startup-muted:var(--dark-text-secondary); }
 }
 @media (prefers-reduced-motion:reduce) {
   .startup { transition:none; }

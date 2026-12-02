@@ -96,7 +96,12 @@ function useReadingPosition(React, recordId, segmentId, timeline, playing, follo
       clearSearch();
     }
   }
-  return {viewport,visible:outside && playing && timeline && Boolean(segmentId),reveal};
+  function revealSegment(id) {
+    if (!timeline) return;
+    const row = viewport.current?.querySelector(`[data-segment-id="${CSS.escape(id)}"]`);
+    if (row) centerRow(row);
+  }
+  return {viewport,visible:outside && playing && timeline && Boolean(segmentId),reveal,revealSegment};
 }
 
 function indexReadingSegments(segments) {
@@ -180,6 +185,7 @@ function createReadingTimeline(React, jsx, formatTime, DeleteIcon) {
     const lines = Math.max(1, Math.ceil(segment.text.length / 44));
     return jsx('div', {
       'data-reading-row':active ? '' : undefined,
+      'data-segment-id':segment.id,
       className:'reading-row group flex items-start gap-4 -mx-3 px-3 rounded-md',
       style:{'--reading-row-estimate':(lines * 22.5 + 10) + 'px'},
       children:[
@@ -214,7 +220,7 @@ function createReadingTimeline(React, jsx, formatTime, DeleteIcon) {
           ]}) : jsx('textarea', {
             value:segment.text, readOnly:true, onClick:readOnly ? undefined : beginEdit,
             rows:lines, placeholder:'输入校对内容...',
-            className:'reading-segment w-full text-[15px] text-neutral-800 dark:text-neutral-200 bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0',
+            className:'reading-segment w-full text-[15px] text-neutral-800 dark:text-[var(--dark-text)] bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0',
           }),
         ]}),
         !readOnly && !editing && jsx('div', {className:'reading-row-actions', children:[
@@ -323,7 +329,7 @@ function createReadingPreview(React, jsx, markdown, plaintext) {
       const font = format === 'markdown' ? 'font-mono text-[13px]' : 'font-sans text-[15px]';
       chunks.push(jsx('pre', {
         className:'reading-preview-chunk reading-copy ' + font +
-          ' text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap break-words select-text',
+          ' text-neutral-800 dark:text-[var(--dark-text)] whitespace-pre-wrap break-words select-text',
         style:{'--reading-preview-estimate':(chunk.length * (format === 'markdown' ? 19.5 : 22.5)) + 'px'},
         children:chunk.join('\n'),
       }, index));
@@ -382,8 +388,8 @@ function createReadingMenu(React, jsx, icons) {
       jsx('button', {
         type:'button',className:'reading-more-trigger',ref:trigger, onClick:()=>setOpen(value=>!value),
         'aria-expanded':open,'aria-controls':panelId,children:'更多操作',
-      }),
-      jsx('span',{className:'reading-tool-status',role:'status',children:copied ? '已复制到剪贴板' : ''}),
+      }, 'trigger'),
+      jsx('span',{className:'reading-tool-status',role:'status',children:copied ? '已复制到剪贴板' : ''}, 'status'),
       open && jsx('div',{id:panelId,className:'reading-export-panel',children:[
           jsx('div',{className:'reading-menu-common',children:[
             iconButton(starred ? '取消收藏' : '收藏记录', icons.star, {onClick:onStar, 'aria-pressed':starred}),
@@ -405,7 +411,7 @@ function createReadingMenu(React, jsx, icons) {
                 onChange:event=>onOptions({...exportOptions,[name]:event.target.checked})}),
             ]},name)),
           ]}),
-        ]}),
+        ]}, 'actions'),
     ]});
   };
 }
