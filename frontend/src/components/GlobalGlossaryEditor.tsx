@@ -73,11 +73,11 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
       >
         <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-950 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BookMarked className="w-4 h-4 text-neutral-700 dark:text-neutral-300 shrink-0" strokeWidth={1.75} />
-            <h2 className="text-[15px] font-semibold text-neutral-950 dark:text-neutral-50">
+            <BookMarked className="w-4 h-4 text-neutral-700 dark:text-[var(--dark-text)] shrink-0" strokeWidth={1.75} />
+            <h2 className="text-[15px] font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)]">
               全局纠错词库
             </h2>
-            <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums rounded-full bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+            <span className="px-2 py-0.5 text-[11px] font-mono tabular-nums rounded-full bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-[var(--dark-text)]">
               {terms.length} 条
             </span>
           </div>
@@ -85,7 +85,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
             type="button"
             onClick={onClose}
             aria-label="关闭全局纠错词库"
-            className="p-1 text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 rounded cursor-pointer"
+            className="p-1 text-neutral-400 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] rounded cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,7 +106,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
               }}
               placeholder="易错词（选填，例如：爱菲尔铁塔）"
               aria-label="易错词（选填）"
-              className="h-9 px-3 text-[13px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+              className="h-9 px-3 text-[13px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-[var(--dark-text-strong)] focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
             />
             <input
               type="text"
@@ -117,11 +117,11 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
               }}
               placeholder="正确写法（例如：埃菲尔铁塔）"
               aria-label="正确写法"
-              className="h-9 px-3 text-[13px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+              className="h-9 px-3 text-[13px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-[var(--dark-text-strong)] focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-[13px] font-medium rounded-md bg-neutral-950 text-white dark:bg-[#D4D8E0] dark:text-[#111317] dark:hover:bg-[#E5EAF3] hover:opacity-90 transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-[13px] font-medium rounded-md bg-neutral-950 text-white dark:bg-[var(--dark-control)] dark:text-[#111317] dark:hover:bg-[var(--dark-control-hover)] hover:opacity-90 transition-all cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>添加词条</span>
@@ -143,7 +143,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
                 onChange={(event) => setFilter(event.target.value)}
                 placeholder="筛选已有词条..."
                 aria-label="筛选已有词条"
-                className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
+                className="w-full h-8 pl-8 pr-3 text-[12.5px] bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-[var(--dark-text-strong)] focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300"
               />
             </div>
           )}
@@ -156,7 +156,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
             </div>
 
             {filteredTerms.length === 0 ? (
-              <div className="flex-1 flex items-center justify-center px-6 py-12 text-center text-[13px] text-neutral-400 dark:text-neutral-500">
+              <div className="flex-1 flex items-center justify-center px-6 py-12 text-center text-[13px] text-neutral-400 dark:text-[var(--dark-text-muted)]">
                 {terms.length === 0
                   ? '暂无全局纠错词。你可以在上方添加，或在文内「查找与替换」时勾选「存入全局词库」。'
                   : '没有匹配的词条'}
@@ -177,7 +177,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
                         </span>
                       )}
                     </div>
-                    <div className="min-w-0 font-medium text-neutral-900 dark:text-neutral-100 break-all">
+                    <div className="min-w-0 font-medium text-neutral-900 dark:text-[var(--dark-text-strong)] break-all">
                       {term.to}
                     </div>
                     <div className="flex justify-end">
@@ -186,7 +186,7 @@ export function GlobalGlossaryDialog({ open, terms, onChange, onClose }: Props) 
                         onClick={() => handleRemove(index)}
                         aria-label={`删除词条 ${term.to}`}
                         title="删除词条"
-                        className="p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/60 dark:hover:bg-neutral-800 rounded cursor-pointer"
+                        className="p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/60 dark:hover:bg-neutral-800 rounded cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

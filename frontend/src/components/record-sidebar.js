@@ -84,7 +84,7 @@ function RecordSidebar({
                         placeholder:
                           C === "queue" ? "搜索队列..." : "搜索记录...",
                         className:
-                          "w-full h-8 pl-8 pr-7 text-[12.5px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-950 dark:text-neutral-50 placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300 transition-colors",
+                          "w-full h-8 pl-8 pr-7 text-[12.5px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-950 dark:text-[var(--dark-text-strong)] placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300 transition-colors",
                       }),
                       i
                         ? jsxRuntime.jsx("button", {
@@ -92,7 +92,7 @@ function RecordSidebar({
                             onClick: () => p(""),
                             "aria-label": "清空搜索",
                             className:
-                              "absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200",
+                              "absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-800 dark:hover:text-[var(--dark-text)]",
                             children: jsxRuntime.jsx(X, {
                               className: "w-3 h-3",
                             }),
@@ -116,13 +116,13 @@ function RecordSidebar({
                         type: "button",
                         onClick: () => I("all"),
                         "aria-pressed": C === "all",
-                        className: `pb-0.5 transition-colors whitespace-nowrap ${C === "all" ? "font-semibold text-neutral-950 dark:text-[#E5EAF3] border-b border-neutral-950 dark:border-[#CFD3DC]" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-[#CFD3DC]"}`,
+                        className: `pb-0.5 transition-colors whitespace-nowrap ${C === "all" ? "font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)] border-b border-neutral-950 dark:border-[var(--dark-text)]" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-[var(--dark-text)]"}`,
                         children: ["全部 ", t.length],
                       }),
                       jsxRuntime.jsxs("button", {
                         type: "button",
                         onClick: () => I("starred"),
-                        className: `pb-0.5 transition-colors whitespace-nowrap ${C === "starred" ? "font-semibold text-neutral-950 dark:text-[#E5EAF3] border-b border-neutral-950 dark:border-[#CFD3DC]" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-[#CFD3DC]"}`,
+                        className: `pb-0.5 transition-colors whitespace-nowrap ${C === "starred" ? "font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)] border-b border-neutral-950 dark:border-[var(--dark-text)]" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-[var(--dark-text)]"}`,
                         children: ["收藏 ", t.filter((h) => h.starred).length],
                         "aria-pressed": C === "starred",
                       }),
@@ -147,7 +147,7 @@ function RecordSidebar({
                         })
                       : jsxRuntime.jsx("span", {
                           className:
-                            "text-[11px] text-neutral-400 dark:text-neutral-500",
+                            "text-[11px] text-neutral-400 dark:text-[var(--dark-text-muted)]",
                           children: "可随时拖入音视频",
                         }),
                 ],
@@ -230,7 +230,7 @@ function RecordSidebar({
                             type: "button",
                             onClick: d,
                             className:
-                              "text-[12px] font-medium text-neutral-900 dark:text-neutral-100 underline underline-offset-2",
+                              "text-[12px] font-medium text-neutral-900 dark:text-[var(--dark-text-strong)] underline underline-offset-2",
                             children: "导入音视频",
                           }),
                       ],
@@ -252,7 +252,7 @@ function RecordSidebar({
                             (T.key === "Enter" || T.key === " ") &&
                               (T.preventDefault(), n(h.id));
                           },
-                          className: `group px-2.5 py-2.5 rounded-md border cursor-pointer transition-colors ${y ? "bg-neutral-950 border-neutral-950 text-white dark:bg-[#23252a] dark:border-[#4b4f58] dark:text-[#E5EAF3]" : "border-transparent hover:bg-neutral-200/60 dark:hover:bg-neutral-900 text-neutral-900 dark:text-[#CFD3DC]"}`,
+                          className: `group px-2.5 py-2.5 rounded-md border cursor-pointer transition-colors ${y ? "bg-neutral-950 border-neutral-950 text-white dark:bg-[#23252a] dark:border-[#4b4f58] dark:text-[var(--dark-text-strong)]" : "border-transparent hover:bg-neutral-200/60 dark:hover:bg-neutral-900 text-neutral-900 dark:text-[var(--dark-text)]"}`,
                           children: [
                             jsxRuntime.jsxs("div", {
                               className:
@@ -275,7 +275,7 @@ function RecordSidebar({
                                           onClick: () => {
                                             (s(h.id), c(null));
                                           },
-                                          className: `px-1.5 py-0.5 text-[10.5px] font-medium rounded ${y ? "bg-white text-neutral-950 dark:bg-[#D4D8E0] dark:text-[#111317]" : "bg-neutral-950 text-white dark:bg-[#D4D8E0] dark:text-[#111317]"}`,
+                                          className: `px-1.5 py-0.5 text-[10.5px] font-medium rounded ${y ? "bg-white text-neutral-950 dark:bg-[var(--dark-control)] dark:text-[#111317]" : "bg-neutral-950 text-white dark:bg-[var(--dark-control)] dark:text-[#111317]"}`,
                                           children: "删除",
                                         }),
                                         jsxRuntime.jsx("button", {
@@ -325,7 +325,7 @@ function RecordSidebar({
                             }),
                             jsxRuntime.jsxs("div", {
                               className:
-                                "mt-1.5 flex items-center gap-1.5 text-[10.5px] font-mono tabular-nums text-neutral-400 dark:text-neutral-500",
+                                "mt-1.5 flex items-center gap-1.5 text-[10.5px] font-mono tabular-nums text-neutral-400 dark:text-[var(--dark-text-muted)]",
                               children: [
                                 jsxRuntime.jsx("span", {
                                   children: formatShortDateTime(h.createdAt),

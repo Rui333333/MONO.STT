@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MONO.STT 新手上手教程（暗色主题图文指南）</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090a0c;
+      --bg-elev: #111317;
+      --topbar-bg: rgba(9, 10, 12, 0.86);
+      --hero-bg: linear-gradient(180deg, #14171d 0%, #101216 100%);
+      --surface: #14161a;
+      --surface-2: #191c22;
+      --surface-active: #23262d;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: #4b4f58;
+      --border-dashed: #3f434c;
+      --text-strong: #c9ced7;
+      --text: #bec4ce;
+      --text-secondary: #a3aab6;
+      --text-muted: #8a929f;
+      --control: #b7beca;
+      --control-text: #111317;
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.14);
+      --sky-tint: rgba(56, 189, 248, 0.06);
+      --rose: #f43f5e;
+      --rose-text: #fda4af;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --amber: #f59e0b;
+      --emerald: #34d399;
+      --win-bg: #0b0c0e;
+      --win-bar: #0d0e11;
+      --win-sidebar: #0c0d10;
+      --win-card: #131519;
+      --win-card-2: #16181d;
+      --win-modal: #121418;
+      --win-panel: #15171c;
+      --win-input: #181a20;
+      --win-menu-bg: #17191e;
+      --win-overlay: rgba(0, 0, 0, 0.45);
+      --win-row-hl: #1c1f25;
+      --win-word-hl: rgba(255, 255, 255, 0.14);
+      --win-badge-bg: #23262d;
+      --win-drop-bg: #101114;
+      --win-drop-dot: #262930;
+      --win-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+      --menu-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      --dock-bg: rgba(24, 25, 29, 0.9);
+      --dock-border: rgba(255, 255, 255, 0.14);
+      --dock-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      --wave-idle: #3f434c;
+      --track-bg: rgba(255, 255, 255, 0.06);
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --bg-elev: #ffffff;
+      --topbar-bg: rgba(255, 255, 255, 0.88);
+      --hero-bg: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+      --surface: #ffffff;
+      --surface-2: #f3f4f6;
+      --surface-active: #ebebef;
+      --border: rgba(17, 24, 39, 0.1);
+      --border-strong: #c8cdd6;
+      --border-dashed: #cbd0d8;
+      --text-strong: #111317;
+      --text: #272a30;
+      --text-secondary: #525866;
+      --text-muted: #737a87;
+      --control: #181a1f;
+      --control-text: #ffffff;
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.12);
+      --sky-tint: rgba(2, 132, 199, 0.06);
+      --rose: #e11d48;
+      --rose-text: #be123c;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --win-bg: #ffffff;
+      --win-bar: #fafafa;
+      --win-sidebar: #f7f8fa;
+      --win-card: #f8f9fb;
+      --win-card-2: #f3f4f6;
+      --win-modal: #ffffff;
+      --win-panel: #f9fafb;
+      --win-input: #ffffff;
+      --win-menu-bg: #ffffff;
+      --win-overlay: rgba(15, 23, 42, 0.14);
+      --win-row-hl: #f1f3f7;
+      --win-word-hl: rgba(17, 24, 39, 0.12);
+      --win-badge-bg: #e5e7eb;
+      --win-drop-bg: #fafbfc;
+      --win-drop-dot: #dfe3ea;
+      --win-shadow: 0 20px 50px -20px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.05);
+      --menu-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      --dock-bg: rgba(255, 255, 255, 0.94);
+      --dock-border: rgba(17, 24, 39, 0.12);
+      --dock-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      --wave-idle: #d1d5db;
+      --track-bg: rgba(17, 24, 39, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 56px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-strong);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color .15s, border-color .15s;
+    }
+    .theme-toggle:hover {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--text-strong);
+      letter-spacing: -0.01em;
+    }
+    .brand-logo {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+    }
+    .top-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-family: var(--mono);
+    }
+
+    /* 主体两栏 */
+    .layout {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 96px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    /* 左侧目录 */
+    .toc {
+      position: sticky;
+      top: 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .toc-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 2px 8px 8px;
+    }
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      text-decoration: none;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      transition: background-color .15s, color .15s;
+    }
+    .toc a:hover, .toc a.active {
+      background: var(--surface-active);
+      color: var(--text-strong);
+    }
+    .toc-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: var(--text-muted);
+    }
+    .toc a.active .toc-num {
+      background: var(--sky-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--sky);
+    }
+
+    /* 内容区 */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+      min-width: 0;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 28px 30px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--hero-bg);
+    }
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sky-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--sky);
+      font-size: 11.5px;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-strong);
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin-top: 8px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 680px;
+    }
+    .hero-flow {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .flow-chip {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-strong);
+      font-weight: 500;
+    }
+    .flow-arrow { color: var(--text-muted); }
+
+    /* 步骤区块 */
+    .step-section {
+      scroll-margin-top: 76px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-badge {
+      padding: 3px 10px;
+      border-radius: 7px;
+      background: var(--surface-active);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-strong);
+      flex: none;
+    }
+    .step-header h2 {
+      font-size: 19px;
+      font-weight: 650;
+      color: var(--text-strong);
+      letter-spacing: -0.015em;
+    }
+    .step-lead {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* 模拟软件窗口（随深浅主题切换） */
+    .shot-wrap {
+      position: relative;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--win-bg);
+      box-shadow: var(--win-shadow);
+      overflow: hidden;
+    }
+    .win-titlebar {
+      height: 38px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--win-bar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .win-left, .win-right { display: flex; align-items: center; gap: 6px; }
+    .win-divider { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+    .ic {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      display: inline-block;
+      vertical-align: -2px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .ic-sm { width: 12px; height: 12px; }
+    .ic-lg { width: 16px; height: 16px; }
+    .chk-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 3.5px;
+      border: 1px solid var(--border-strong);
+      background: var(--control);
+      color: var(--control-text);
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+    }
+    .chk-box.off {
+      background: transparent;
+      color: transparent;
+    }
+    .win-model-pill {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--text-strong);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .win-model-pill small { color: var(--text-muted); font-family: var(--mono); font-size: 10.5px; }
+    .win-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+    .win-icon.hl {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      color: var(--rose-text);
+    }
+    .win-body {
+      display: grid;
+      grid-template-columns: 208px minmax(0, 1fr);
+      min-height: 290px;
+    }
+    .win-sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--win-sidebar);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .win-search {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--win-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .win-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 2px 2px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .win-tabs-left { display: flex; gap: 10px; }
+    .win-tabs-left .on { color: var(--text-strong); font-weight: 600; border-bottom: 1.5px solid var(--text); padding-bottom: 2px; }
+    .win-plus {
+      height: 40px;
+      border-radius: 7px;
+      border: 1px dashed var(--border-dashed);
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+      font-size: 18px;
+    }
+    .win-rec {
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-size: 11.5px;
+    }
+    .win-rec.active {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+      color: var(--text-strong);
+    }
+    .win-rec-meta {
+      margin-top: 3px;
+      font-size: 10px;
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+    .win-main {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--win-bg);
+      min-width: 0;
+    }
+    .win-pane-bar {
+      height: 36px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+    .win-pane-tabs { display: flex; gap: 14px; color: var(--text-muted); height: 100%; align-items: center; }
+    .win-pane-tabs .on { color: var(--text-strong); font-weight: 600; border-bottom: 2px solid var(--text); height: 100%; display: flex; align-items: center; }
+    .win-btn {
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .win-btn-primary {
+      padding: 5px 12px;
+      border-radius: 6px;
+      background: var(--control);
+      color: var(--control-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 0;
+    }
+
+    /* 标注圆点 & 红框高亮 */
+    .hl-box {
+      position: relative;
+      outline: 1.5px solid var(--rose);
+      outline-offset: 2px;
+      border-radius: 7px;
+    }
+    .hl-box-sky {
+      position: relative;
+      outline: 1.5px solid var(--sky);
+      outline-offset: 2px;
+      border-radius: 7px;
+    }
+    .pin {
+      position: absolute;
+      z-index: 10;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--rose);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: var(--mono);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25), 0 4px 12px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+    }
+    .pin.sky {
+      background: #0284c7;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), 0 4px 12px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 叠加 SVG 箭头层 */
+    .arrow-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    /* 标注说明列表 */
+    .callouts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .callout {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .callout-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: var(--rose-text);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex: none;
+      margin-top: 1px;
+    }
+    .callout-num.sky {
+      background: var(--sky-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--sky);
+    }
+    .callout strong { color: var(--text-strong); display: block; margin-bottom: 2px; font-size: 13px; }
+    .callout p { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+
+    /* 提示卡 */
+    .tip {
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: var(--sky-tint);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .tip strong { color: var(--sky); }
+
+    /* 方案一流光进度条动画 */
+    .s1-track {
+      height: 2px;
+      width: 100%;
+      background: var(--track-bg);
+      position: relative;
+      overflow: hidden;
+    }
+    .s1-fill {
+      height: 100%;
+      width: 72%;
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #a5b4fc 100%);
+      position: relative;
+    }
+    .s1-tip {
+      position: absolute;
+      right: -2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e0f2fe;
+      box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.9);
+    }
+
+    /* 快捷键表 & 模型对比表 */
+    .table-wrap {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: 0; }
+    th { background: var(--surface-2); color: var(--text-strong); font-weight: 600; font-size: 12px; }
+    td { color: var(--text-secondary); }
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-strong);
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    /* 底部播放器模拟 */
+    .win-player {
+      height: 44px;
+      padding: 0 14px;
+      border-top: 1px solid var(--border);
+      background: var(--win-bar);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+    }
+    .play-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--control);
+      color: var(--control-text);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      flex: none;
+    }
+    .wave {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 22px;
+    }
+    .wave i {
+      display: block;
+      width: 2px;
+      border-radius: 2px;
+      background: var(--wave-idle);
+    }
+    .wave i.done { background: var(--text); }
+
+    /* 悬浮胶囊模拟 */
+    .dock-mock {
+      position: absolute;
+      right: 14px;
+      bottom: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--dock-border);
+      background: var(--dock-bg);
+      box-shadow: var(--dock-shadow);
+      gap: 3px;
+    }
+    .dock-item {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--mono);
+    }
+    .dock-item.on { background: var(--sky-soft); color: var(--sky); }
+    .dock-sep { width: 14px; height: 1px; background: var(--border); }
+
+    /* FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .faq-card {
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .faq-card h3 { font-size: 13.5px; color: var(--text-strong); margin-bottom: 6px; }
+    .faq-card p { font-size: 12.5px; color: var(--text-secondary); }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc { position: static; }
+      .win-body { grid-template-columns: 1fr; }
+      .win-sidebar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 与 MONO.STT 应用 1:1 一致的 Lucide 图标与品牌 Logo 定义 -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="ic-brand" viewBox="0 0 64 64">
+      <rect x="12" y="24" width="8" height="16" rx="4" fill="currentColor"/>
+      <rect x="24" y="16" width="8" height="32" rx="4" fill="currentColor"/>
+      <rect x="36" y="21" width="8" height="22" rx="4" fill="currentColor"/>
+      <circle cx="50" cy="38" r="4" fill="currentColor"/>
+    </symbol>
+    <symbol id="ic-panel-left" viewBox="0 0 24 24">
+      <rect width="18" height="18" x="3" y="3" rx="2"/>
+      <path d="M9 3v18"/>
+    </symbol>
+    <symbol id="ic-book-marked" viewBox="0 0 24 24">
+      <path d="M10 2v8l3-3 3 3V2"/>
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+    </symbol>
+    <symbol id="ic-cpu" viewBox="0 0 24 24">
+      <path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/>
+      <path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/>
+      <path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/>
+      <path d="M7 20v2"/><path d="M7 2v2"/>
+      <rect x="4" y="4" width="16" height="16" rx="2"/>
+      <rect x="8" y="8" width="8" height="8" rx="1"/>
+    </symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24">
+      <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="ic-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2"/><path d="M12 20v2"/>
+      <path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/>
+      <path d="M2 12h2"/><path d="M20 12h2"/>
+      <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+    </symbol>
+    <symbol id="ic-moon" viewBox="0 0 24 24">
+      <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+    </symbol>
+    <symbol id="ic-chevron-down" viewBox="0 0 24 24">
+      <path d="m6 9 6 6 6-6"/>
+    </symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24">
+      <path d="m21 21-4.34-4.34"/>
+      <circle cx="11" cy="11" r="8"/>
+    </symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24">
+      <path d="M5 12h14"/><path d="M12 5v14"/>
+    </symbol>
+    <symbol id="ic-volume-2" viewBox="0 0 24 24">
+      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+      <path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>
+    </symbol>
+    <symbol id="ic-sparkles" viewBox="0 0 24 24">
+      <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
+      <path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>
+    </symbol>
+    <symbol id="ic-braces" viewBox="0 0 24 24">
+      <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/>
+      <path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/>
+    </symbol>
+    <symbol id="ic-trash-2" viewBox="0 0 24 24">
+      <path d="M10 11v6"/><path d="M14 11v6"/>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+      <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    </symbol>
+    <symbol id="ic-pencil" viewBox="0 0 24 24">
+      <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
+      <path d="m15 5 4 4"/>
+    </symbol>
+    <symbol id="ic-arrow-up" viewBox="0 0 24 24">
+      <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
+    </symbol>
+    <symbol id="ic-locate-fixed" viewBox="0 0 24 24">
+      <line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/>
+      <line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/>
+      <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24">
+      <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>
+    </symbol>
+    <symbol id="ic-rotate-ccw" viewBox="0 0 24 24">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <path d="M3 3v5h5"/>
+    </symbol>
+    <symbol id="ic-star" viewBox="0 0 24 24">
+      <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>
+    </symbol>
+    <symbol id="ic-copy" viewBox="0 0 24 24">
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+    </symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24">
+      <path d="M20 6 9 17l-5-5"/>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true" style="color:var(--text-strong)">
+        <svg width="16" height="16"><use href="#ic-brand"/></svg>
+      </div>
+      MONO.STT 新手图文教程
+    </div>
+    <div class="topbar-right">
+      <span class="top-pill" id="theme-pill">v0.2.1 · 暗色主题示例 · 离线本地转写</span>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换浅色/深色主题" title="切换浅色/深色主题">
+        <svg class="ic" aria-hidden="true"><use id="theme-toggle-icon" href="#ic-sun"/></svg>
+        <span id="theme-toggle-text">浅色主题</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧快速目录 -->
+    <nav class="toc" aria-label="教程目录">
+      <div class="toc-title">快速导航</div>
+      <a href="#step-1" class="active"><span class="toc-num">1</span>首次启动与下载模型</a>
+      <a href="#step-2"><span class="toc-num">2</span>导入音视频文件</a>
+      <a href="#step-3"><span class="toc-num">3</span>确认清单与词语纠正</a>
+      <a href="#step-4"><span class="toc-num">4</span>实时转写与断点续传</a>
+      <a href="#step-5"><span class="toc-num">5</span>边听边校与快捷键</a>
+      <a href="#step-6"><span class="toc-num">6</span>查找替换与全局词库</a>
+      <a href="#step-7"><span class="toc-num">7</span>导出文档与飞书同步</a>
+      <a href="#shortcuts"><span class="toc-num">⌘</span>快捷键速查与 FAQ</a>
+    </nav>
+
+    <main class="content">
+      <!-- 欢迎区 -->
+      <section class="hero">
+        <div class="hero-tag">3 分钟完全上手 · 纯本地不上传隐私</div>
+        <h1>从安装完成到导出第一份逐字稿</h1>
+        <p>MONO.STT 是一款极简暗色/浅色双主题的本地音视频转文字工具。所有语音识别都在你的电脑本地完成，无需订阅、不限时长。跟着下面 7 张标注图，照着箭头点就能立刻上手。</p>
+        <div class="hero-flow">
+          <span class="flow-chip">1. 下载模型</span><span class="flow-arrow">→</span>
+          <span class="flow-chip">2. 拖入音视频</span><span class="flow-arrow">→</span>
+          <span class="flow-chip">3. 开始转录</span><span class="flow-arrow">→</span>
+          <span class="flow-chip">4. 听校与替换</span><span class="flow-arrow">→</span>
+          <span class="flow-chip">5. 导出 TXT / MD / SRT / 飞书</span>
+        </div>
+      </section>
+
+      <!-- ==================== 第 1 步 ==================== -->
+      <section id="step-1" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 01</span>
+          <h2>首次启动：下载一个本地语音模型</h2>
+        </div>
+        <p class="step-lead">安装完成后打开 MONO.STT，只需下载一次本地模型权重，之后即可完全断网离线使用。</p>
+
+        <div class="shot-wrap">
+          <svg class="arrow-layer" viewBox="0 0 880 330" preserveAspectRatio="none">
+            <defs>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+              </marker>
+            </defs>
+            <!-- 箭头 1 指向模型下拉框 -->
+            <path d="M 330 78 Q 370 50 405 34" fill="none" stroke="#f43f5e" stroke-width="2.2" marker-end="url(#arr-red)"/>
+            <!-- 箭头 2 指向模型库图标 (Cpu) -->
+            <path d="M 730 74 Q 726 52 720 34" fill="none" stroke="#f43f5e" stroke-width="2.2" marker-end="url(#arr-red)"/>
+          </svg>
+
+          <div class="win-titlebar">
+            <div class="win-left">
+              <span class="win-icon" title="收起记录栏"><svg class="ic"><use href="#ic-panel-left"/></svg></span>
+              <span class="win-divider"></span>
+              <svg width="16" height="16" style="color:var(--text-strong)"><use href="#ic-brand"/></svg>
+              <strong style="color:var(--text-strong)">MONO.STT</strong>
+            </div>
+            <div class="win-model-pill hl-box">
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-cpu"/></svg>
+              <span>Whisper Large v3 Turbo</span>
+              <small>CTranslate2</small>
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-chevron-down"/></svg>
+            </div>
+            <div class="win-right">
+              <span class="win-icon" title="全局纠错词库"><svg class="ic"><use href="#ic-book-marked"/></svg></span>
+              <span class="win-icon hl" title="本地模型库"><svg class="ic"><use href="#ic-cpu"/></svg></span>
+              <span class="win-icon" title="偏好设置"><svg class="ic"><use href="#ic-settings"/></svg></span>
+              <span class="win-icon" title="切换外观"><svg class="ic"><use class="mock-theme-use" href="#ic-sun"/></svg></span>
+              <span style="color:var(--text-muted);font-size:11px;margin-left:4px;letter-spacing:4px">— □ ×</span>
+            </div>
+          </div>
+
+          <!-- 模拟模型库弹窗 -->
+          <div style="padding:26px 28px;background:var(--win-overlay);display:grid;place-items:center;position:relative">
+            <span class="pin" style="top:12px;left:315px">1</span>
+            <span class="pin" style="top:12px;right:154px">2</span>
+
+            <div style="width:100%;max-width:600px;border-radius:12px;border:1px solid var(--border-strong);background:var(--win-modal);overflow:hidden">
+              <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:13px;color:var(--text-strong)">本地语音模型库</strong>
+                <span class="win-btn hl-box-sky" style="font-size:10.5px;position:relative;display:inline-flex;align-items:center;gap:4px">
+                  下载源：HF-Mirror 国内镜像
+                  <svg class="ic ic-sm"><use href="#ic-chevron-down"/></svg>
+                  <span class="pin sky" style="top:-10px;right:-10px;width:19px;height:19px;font-size:10px">3</span>
+                </span>
+              </div>
+              <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+                <div style="padding:10px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.4);background:var(--sky-tint);display:flex;justify-content:space-between;align-items:center;gap:12px">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:600;color:var(--text-strong)">Whisper Large v3 Turbo <span style="font-size:10.5px;color:var(--sky);font-family:var(--mono);margin-left:6px">1.5 GB · 主推主力</span></div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px">准确率高、速度极快，完美支持中文、中英混说及 99 种多语种，GPU/CPU 皆可用</div>
+                  </div>
+                  <span class="win-btn-primary">下载 / 启用</span>
+                </div>
+                <div style="padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--win-card-2);display:flex;justify-content:space-between;align-items:center;gap:12px">
+                  <div>
+                    <div style="font-size:12.5px;font-weight:600;color:var(--text-strong)">Paraformer 中文极速版 <span style="font-size:10.5px;color:var(--text-muted);font-family:var(--mono);margin-left:6px">228 MB · 轻量纯中文</span></div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px">体积小巧，适合老旧无独显电脑只转纯中文音频时作为轻量备选</div>
+                  </div>
+                  <span class="win-btn">下载</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>顶部模型切换栏</strong><p>下载好模型后，点击这里可随时在 Whisper Large v3 Turbo 与其他本地模型间一键切换。</p></div></div>
+          <div class="callout"><span class="callout-num">2</span><div><strong>打开本地模型库</strong><p>点击顶部芯片图标 <svg class="ic ic-sm"><use href="#ic-cpu"/></svg> 进入模型库，下载推荐模型、查看进度或修改存放目录。</p></div></div>
+          <div class="callout"><span class="callout-num sky">3</span><div><strong>优先用 HF-Mirror 国内镜像</strong><p>国内网络默认选择「HF-Mirror」即可高速直连下载，下载完会自动校验 SHA-256 完整性。</p></div></div>
+        </div>
+
+        <div class="tip"><strong>新手模型推荐：</strong>绝大多数场景直接下载 <strong>Whisper Large v3 Turbo（1.5 GB）</strong> 一步到位——中英混说、专业术语与标点断句表现最好，有 NVIDIA 独立显卡时更是秒级完成；如果电脑没有独显且磁盘空间紧张、只转纯中文，再补充下载 <strong>Paraformer 中文极速版（228 MB）</strong>。</div>
+      </section>
+
+      <!-- ==================== 第 2 步 ==================== -->
+      <section id="step-2" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 02</span>
+          <h2>导入音视频文件（支持拖拽 / 文件夹 / 粘贴）</h2>
+        </div>
+        <p class="step-lead">支持 MP3、WAV、M4A、FLAC、MP4、MKV、MOV 等几乎所有常见音视频格式，可以直接把整个文件夹拖进去批量处理。</p>
+
+        <div class="shot-wrap">
+          <div class="win-titlebar">
+            <div class="win-left">
+              <span class="win-icon"><svg class="ic"><use href="#ic-panel-left"/></svg></span>
+              <span class="win-divider"></span>
+              <svg width="16" height="16" style="color:var(--text-strong)"><use href="#ic-brand"/></svg>
+              <strong style="color:var(--text-strong)">MONO.STT</strong>
+            </div>
+            <div class="win-model-pill">
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-cpu"/></svg>
+              <span>Whisper Large v3 Turbo</span>
+              <small>CTranslate2</small>
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-chevron-down"/></svg>
+            </div>
+            <div class="win-right">
+              <span class="win-icon"><svg class="ic"><use href="#ic-book-marked"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-cpu"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-settings"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use class="mock-theme-use" href="#ic-sun"/></svg></span>
+            </div>
+          </div>
+          <div class="win-body">
+            <aside class="win-sidebar">
+              <div class="win-search"><span style="display:inline-flex;align-items:center;gap:5px"><svg class="ic ic-sm"><use href="#ic-search"/></svg>搜索记录...</span><span style="font-family:var(--mono);font-size:10px">Ctrl+K</span></div>
+              <div class="win-tabs"><div class="win-tabs-left"><span class="on">全部 2</span><span>收藏 0</span><span>队列</span></div><span>批量导出</span></div>
+              <div class="win-plus hl-box" style="position:relative">
+                <svg class="ic ic-lg"><use href="#ic-plus"/></svg>
+                <span class="pin" style="top:-9px;right:-9px">1</span>
+              </div>
+              <div class="win-rec"><div>狗十三</div><div class="win-rec-meta">53:54 · 9,041 字</div></div>
+            </aside>
+            <div class="win-main" style="padding:18px;justify-content:space-between;gap:14px">
+              <div style="flex:1;border:1.5px dashed var(--border-dashed);border-radius:12px;background:radial-gradient(var(--win-drop-dot) 1px, transparent 1px) 0 0/14px 14px var(--win-drop-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;position:relative">
+                <div style="font-size:15px;font-weight:600;color:var(--text-strong)">导入音视频开始转写</div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px">拖拽文件至此区域，支持批量导入与自动队列处理</div>
+                <div style="margin-top:14px;display:flex;gap:10px;position:relative" class="hl-box">
+                  <span class="win-btn-primary">选择本地文件</span>
+                  <span class="win-btn" style="padding:5px 12px">导入文件夹</span>
+                  <span class="pin" style="top:-12px;right:-12px">2</span>
+                </div>
+                <div style="margin-top:16px;font-size:10.5px;font-family:var(--mono);color:var(--text-muted)">
+                  MP3 · WAV · M4A · FLAC · MP4 · MKV · MOV &nbsp;&nbsp;|&nbsp;&nbsp; <kbd>Ctrl+O</kbd> 打开 &nbsp; <kbd>Ctrl+V</kbd> 粘贴文件
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);padding-top:4px;position:relative" class="hl-box-sky">
+                <div style="display:flex;gap:8px;align-items:center">
+                  <span>语种</span>
+                  <span style="padding:2px 8px;border-radius:5px;background:var(--surface-active);border:1px solid var(--border-strong);color:var(--text-strong)">自动</span>
+                  <span>中文</span><span>中英混合</span><span>English</span>
+                </div>
+                <div style="display:flex;gap:12px;align-items:center">
+                  <span style="display:inline-flex;align-items:center;gap:5px"><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span>时间戳</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px"><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span>VAD 降噪</span>
+                </div>
+                <span class="pin sky" style="top:-11px;right:-10px">3</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>随时新建转录</strong><p>在任何页面点击左侧「＋」卡片（或按 <kbd>Ctrl+N</kbd>）都能回到导入页；也可以直接把文件拖进窗口任意位置。</p></div></div>
+          <div class="callout"><span class="callout-num">2</span><div><strong>三种导入方式</strong><p>点击「选择本地文件 / 导入文件夹」，或者在资源管理器复制文件后直接按 <kbd>Ctrl+V</kbd> 粘贴。</p></div></div>
+          <div class="callout"><span class="callout-num sky">3</span><div><strong>默认选项开箱即用</strong><p>语种选「自动」即可；保持「VAD 降噪」开启能自动过滤静音、提速并防止幻觉。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 3 步 ==================== -->
+      <section id="step-3" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 03</span>
+          <h2>确认待转录清单 &amp; 双栏词语纠正</h2>
+        </div>
+        <p class="step-lead">导入文件后会进入「确认转录」页，可以针对单个文件调整语种、挑选专有名词纠正，再点击右下角开始排队转写。</p>
+
+        <div class="shot-wrap">
+          <div class="win-titlebar">
+            <div class="win-left">
+              <span class="win-icon"><svg class="ic"><use href="#ic-panel-left"/></svg></span>
+              <span class="win-divider"></span>
+              <svg width="16" height="16" style="color:var(--text-strong)"><use href="#ic-brand"/></svg>
+              <strong style="color:var(--text-strong)">MONO.STT</strong>
+            </div>
+            <div class="win-model-pill">
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-cpu"/></svg>
+              <span>Whisper Large v3 Turbo</span>
+              <small>CTranslate2</small>
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-chevron-down"/></svg>
+            </div>
+            <div class="win-right">
+              <span class="win-icon"><svg class="ic"><use href="#ic-book-marked"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-cpu"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-settings"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use class="mock-theme-use" href="#ic-sun"/></svg></span>
+            </div>
+          </div>
+          <div style="padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:17px;font-weight:700;color:var(--text-strong)">待转录文件</div>
+                <div style="font-size:11.5px;color:var(--text-muted)">1 个文件待处理</div>
+              </div>
+              <span class="win-btn" style="display:inline-flex;align-items:center;gap:4px"><svg class="ic ic-sm"><use href="#ic-plus"/></svg>添加文件</span>
+            </div>
+
+            <!-- 文件行 -->
+            <div style="padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--win-card);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);display:grid;place-items:center;color:var(--text-secondary)"><svg class="ic"><use href="#ic-volume-2"/></svg></span>
+                <div>
+                  <div style="font-size:13px;font-weight:600;color:var(--text-strong)">狗十三.mp3 <span style="font-size:10px;font-family:var(--mono);padding:2px 5px;border-radius:4px;background:var(--win-badge-bg);color:var(--text-muted);margin-left:4px">MP3</span></div>
+                  <div style="font-size:10.5px;font-family:var(--mono);color:var(--text-muted);margin-top:2px">C:\Users\Downloads\</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <span class="win-btn" style="display:inline-flex;align-items:center;gap:4px">语种 自动识别 <svg class="ic ic-sm"><use href="#ic-chevron-down"/></svg></span>
+                <span class="win-btn-primary hl-box" style="position:relative;display:inline-flex;align-items:center;gap:5px">
+                  <svg class="ic ic-sm"><use href="#ic-sparkles"/></svg>词语纠正
+                  <span class="pin" style="top:-11px;right:-10px">1</span>
+                </span>
+                <span class="win-btn-primary hl-box-sky" style="position:relative;display:inline-flex;align-items:center;gap:5px">
+                  <svg class="ic ic-sm"><use href="#ic-braces"/></svg>逐字 JSON
+                  <span class="pin sky" style="top:-11px;right:-10px">2</span>
+                </span>
+                <span style="color:var(--text-muted);display:inline-flex;padding:4px"><svg class="ic"><use href="#ic-trash-2"/></svg></span>
+              </div>
+            </div>
+
+            <!-- 双栏词语纠正小预览 -->
+            <div style="border-radius:10px;border:1px solid var(--border-strong);background:var(--win-panel);display:grid;grid-template-columns:1fr 1.2fr;overflow:hidden;font-size:11.5px">
+              <div style="padding:10px 12px;border-right:1px solid var(--border)">
+                <div style="font-weight:600;color:var(--text-strong);margin-bottom:6px">左栏：全局词库（勾选即用）</div>
+                <div style="padding:4px 6px;border-radius:5px;background:var(--surface-active);margin-bottom:4px;display:flex;align-items:center;gap:6px"><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span><s style="color:var(--text-muted)">李丸</s> → <strong style="color:var(--text-strong)">李玩</strong></div>
+                <div style="padding:4px 6px;border-radius:5px;display:flex;align-items:center;gap:6px"><span class="chk-box off"></span><span style="font-size:10px;padding:1px 4px;background:var(--win-badge-bg);border-radius:3px">提示</span> 埃菲尔铁塔</div>
+              </div>
+              <div style="padding:10px 12px">
+                <div style="font-weight:600;color:var(--text-strong);margin-bottom:6px">右栏：本文件生效词语</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                  <span class="win-btn">李丸</span>
+                  <span class="win-btn">李玩</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--border)">
+              <span class="win-btn" style="padding:6px 14px">取消</span>
+              <span class="win-btn-primary hl-box" style="padding:6px 16px;position:relative">
+                开始转录 (1)
+                <span class="pin" style="top:-11px;right:-10px">3</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>双栏词语纠正（选填）</strong><p>音频里有专有名词、人名时点这里：左栏可直接勾选全局词库里的词，右栏可临时补充本文件专属词条。</p></div></div>
+          <div class="callout"><span class="callout-num sky">2</span><div><strong>逐字 JSON（默认开启）</strong><p>默认已勾选，转录完成后会自动为你保存一份精确到每个字起止时间的 JSON 文件；不需要可点击取消选中。</p></div></div>
+          <div class="callout"><span class="callout-num">3</span><div><strong>开始转录</strong><p>点击后自动进入左侧「队列」按顺序逐个转写，期间你依然可以随时切回旧记录阅读。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 4 步 ==================== -->
+      <section id="step-4" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 04</span>
+          <h2>实时流式预览 &amp; 断点续传</h2>
+        </div>
+        <p class="step-lead">无需干等整条长音频转完，文字会随着识别进度实时滚出来；万一中途取消或意外关机，下次点「恢复选项」可从断点接着转。</p>
+
+        <div class="shot-wrap">
+          <div class="win-body" style="min-height:245px">
+            <aside class="win-sidebar">
+              <div class="win-tabs"><div class="win-tabs-left"><span>全部 2</span><span>收藏 0</span><span class="on">队列 1</span></div></div>
+              <div class="win-rec active hl-box" style="position:relative">
+                <div style="display:flex;justify-content:space-between"><strong>狗十三.mp3</strong><span style="font-size:10px;color:var(--text-muted)">取消</span></div>
+                <div class="win-rec-meta" style="margin-bottom:6px">正在转录 72%</div>
+                <div class="s1-track"><div class="s1-fill"><span class="s1-tip"></span></div></div>
+                <span class="pin" style="top:-10px;right:-10px">1</span>
+              </div>
+            </aside>
+            <div class="win-main">
+              <div class="win-pane-bar">
+                <div class="win-pane-tabs"><span class="on">时间轴</span><span>Markdown</span><span>纯文本</span></div>
+                <div style="display:flex;gap:6px"><span class="win-btn">导出 SRT</span><span class="win-btn">导出 TXT</span></div>
+              </div>
+              <!-- 右侧流光进度条 -->
+              <div style="padding:10px 18px;border-bottom:1px solid var(--border)" class="hl-box-sky">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-bottom:6px">
+                  <span>正在转写 · CTranslate2 · GPU · 72%</span>
+                  <span>取消</span>
+                </div>
+                <div class="s1-track"><div class="s1-fill"><span class="s1-tip"></span></div></div>
+                <span class="pin sky" style="top:-10px;right:14px">2</span>
+              </div>
+              <!-- 流式正文 -->
+              <div style="padding:16px 22px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;position:relative;flex:1">
+                <div style="display:flex;gap:14px"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">39:50</span><span>你会感觉有些空洞的东西。</span></div>
+                <div style="display:flex;gap:14px"><span style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">39:52</span><span>那就是自我认同有些混乱，我到底是谁？</span></div>
+                <div style="display:flex;gap:14px;background:var(--win-row-hl);padding:4px 8px;margin:0 -8px;border-radius:6px"><span style="font-family:var(--mono);font-size:11px;color:var(--text-strong)">40:11</span><span>他的情绪呢，无处去表达。</span></div>
+
+                <div style="align-self:center;margin-top:auto;padding:4px 12px;border-radius:999px;background:var(--surface-active);border:1px solid var(--border-strong);font-size:11px;color:var(--text-strong);position:relative" class="hl-box">
+                  回到最新
+                  <span class="pin" style="top:-10px;right:-14px">3</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>左侧任务队列</strong><p>多文件自动排队。如果中途点了「取消」或软件意外关闭，点击卡片上的「恢复选项」会弹出窗口，支持「继续转录」或「从头转录」。</p></div></div>
+          <div class="callout"><span class="callout-num sky">2</span><div><strong>2px 流光进度条</strong><p>提取音轨时呈流光扫动动画，开始转写后实时显示精确百分比。</p></div></div>
+          <div class="callout"><span class="callout-num">3</span><div><strong>单页连续滚动 + 回到最新</strong><p>往上翻看前面内容时会自动暂停滚屏不抢滚动条，底部浮出「回到最新」胶囊，点一下即可回到实时末尾。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 5 步 ==================== -->
+      <section id="step-5" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 05</span>
+          <h2>边听边校：点字跳播、悬浮胶囊与听校快捷键</h2>
+        </div>
+        <p class="step-lead">转录完成后会自动存入左侧历史列表。阅读区支持点字精准跳播、逐行编辑、误删找回，以及全套键盘听校快捷键。</p>
+
+        <div class="shot-wrap">
+          <div class="win-body" style="min-height:290px">
+            <aside class="win-sidebar">
+              <div class="win-tabs"><div class="win-tabs-left"><span class="on">全部 2</span><span>收藏 0</span><span>队列</span></div></div>
+              <div class="win-rec active"><div>节点搭建</div><div class="win-rec-meta">16:01 · 4,169 字</div></div>
+              <div class="win-rec"><div>狗十三</div><div class="win-rec-meta">53:54 · 9,041 字</div></div>
+            </aside>
+            <div class="win-main">
+              <div class="win-pane-bar">
+                <div class="win-pane-tabs"><span class="on">时间轴</span><span>Markdown</span><span>纯文本</span></div>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span class="win-btn hl-box-sky" style="position:relative">已删除段落<span class="pin sky" style="top:-10px;left:-10px;width:19px;height:19px;font-size:10px">3</span></span>
+                  <span class="win-icon" title="查找与替换"><svg class="ic"><use href="#ic-search"/></svg></span>
+                  <span class="win-btn">更多操作</span>
+                </div>
+              </div>
+              <div style="padding:18px 24px;display:flex;flex-direction:column;gap:9px;font-size:12.5px">
+                <div style="font-size:17px;font-weight:700;color:var(--text-strong)">节点搭建</div>
+                <div style="display:flex;gap:14px;align-items:center;position:relative">
+                  <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">00:13</span>
+                  <span>有些操作在目前来看已经不适用了</span>
+                </div>
+                <div style="display:flex;gap:14px;align-items:center;background:var(--win-row-hl);padding:5px 10px;margin:0 -10px;border-radius:6px;justify-content:space-between;position:relative" class="hl-box">
+                  <div style="display:flex;gap:14px">
+                    <span style="font-family:var(--mono);font-size:11px;color:var(--text-strong)">00:20</span>
+                    <span>如果你想要有<span style="background:var(--win-word-hl);border-radius:3px;padding:0 2px;color:var(--text-strong)">自己</span>的专属节点</span>
+                  </div>
+                  <span style="display:inline-flex;align-items:center;gap:10px;color:var(--text-muted)"><svg class="ic ic-sm"><use href="#ic-pencil"/></svg><svg class="ic ic-sm"><use href="#ic-trash-2"/></svg></span>
+                  <span class="pin" style="top:-11px;left:130px">1</span>
+                </div>
+                <div style="display:flex;gap:14px;align-items:center">
+                  <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">00:22</span>
+                  <span>但对节点搭建完全不懂</span>
+                </div>
+              </div>
+
+              <!-- 右下角悬浮胶囊 -->
+              <div class="dock-mock hl-box">
+                <div class="dock-item" title="回到顶部"><svg class="ic"><use href="#ic-arrow-up"/></svg></div>
+                <div class="dock-sep"></div>
+                <div class="dock-item on" title="滚动跟随"><svg class="ic"><use href="#ic-locate-fixed"/></svg></div>
+                <div class="dock-sep"></div>
+                <div class="dock-item" title="倍速">1.5×</div>
+                <span class="pin" style="top:-10px;left:-14px">2</span>
+              </div>
+
+              <!-- 底部播放器 -->
+              <div class="win-player">
+                <span class="play-circle"><svg class="ic ic-sm" style="margin-left:1px"><use href="#ic-play"/></svg></span>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--text-muted)">00:20</span>
+                <div class="wave">
+                  <i class="done" style="height:8px"></i><i class="done" style="height:16px"></i><i class="done" style="height:12px"></i><i class="done" style="height:19px"></i><i class="done" style="height:10px"></i>
+                  <i style="height:15px"></i><i style="height:9px"></i><i style="height:20px"></i><i style="height:14px"></i><i style="height:11px"></i><i style="height:18px"></i><i style="height:7px"></i><i style="height:16px"></i><i style="height:12px"></i><i style="height:9px"></i><i style="height:14px"></i>
+                </div>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--text-muted)">16:01</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>点任意单字精准跳播 + 行内编辑</strong><p>点击文中的任意汉字或左侧时间戳立刻从该处播放；鼠标移到某行右侧出现 <svg class="ic ic-sm"><use href="#ic-pencil"/></svg> 编辑和 <svg class="ic ic-sm"><use href="#ic-trash-2"/></svg> 删除图标。</p></div></div>
+          <div class="callout"><span class="callout-num">2</span><div><strong>右下角竖向悬浮胶囊</strong><p>集成三大高频工具：<strong>回到顶部</strong>（滚下后自动出现）、<strong>滚动跟随</strong>（亮蓝表示开启）、<strong>播放倍速</strong>（1× / 1.25× / 1.5× / 2×）。</p></div></div>
+          <div class="callout"><span class="callout-num sky">3</span><div><strong>误删一键找回</strong><p>删掉口水话或废句后，右上角会出现「已删除段落」，随时可点开恢复任意一行。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 6 步 ==================== -->
+      <section id="step-6" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 06</span>
+          <h2>文内查找替换 &amp; 全局纠错词库</h2>
+        </div>
+        <p class="step-lead">如果整篇文稿里某个名字错了 20 处，不用逐行改：按 <kbd>Ctrl+H</kbd> 一键全部替换，顺手勾选「存入全局词库」，以后每次转录自动纠对！</p>
+
+        <div class="shot-wrap">
+          <div class="win-titlebar">
+            <div class="win-left">
+              <span class="win-icon"><svg class="ic"><use href="#ic-panel-left"/></svg></span>
+              <span class="win-divider"></span>
+              <svg width="16" height="16" style="color:var(--text-strong)"><use href="#ic-brand"/></svg>
+              <strong style="color:var(--text-strong)">MONO.STT</strong>
+            </div>
+            <div class="win-model-pill">
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-cpu"/></svg>
+              <span>Whisper Large v3 Turbo</span>
+              <small>CTranslate2</small>
+              <svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-chevron-down"/></svg>
+            </div>
+            <div class="win-right">
+              <span class="win-icon hl" style="position:relative" title="全局纠错词库">
+                <svg class="ic"><use href="#ic-book-marked"/></svg>
+                <span class="pin" style="top:22px;left:-2px;width:19px;height:19px;font-size:10px">3</span>
+              </span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-cpu"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use href="#ic-settings"/></svg></span>
+              <span class="win-icon"><svg class="ic"><use class="mock-theme-use" href="#ic-sun"/></svg></span>
+            </div>
+          </div>
+          <div style="padding:14px 20px;background:var(--bg-elev);border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:8px;font-size:12px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="flex:1;min-width:180px;max-width:260px;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--border-strong);background:var(--win-input);display:flex;align-items:center;justify-content:space-between">
+                <span style="color:var(--text-strong)">李丸</span>
+                <span style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">18 处</span>
+              </div>
+              <span class="win-btn">Aa</span>
+              <span class="win-btn" style="background:var(--surface-active);border-color:var(--border-strong);color:var(--text-strong)">替换</span>
+              <span class="win-btn" style="display:inline-flex;align-items:center;gap:4px"><svg class="ic ic-sm"><use href="#ic-rotate-ccw"/></svg>撤销</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="flex:1;min-width:180px;max-width:260px;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--border);background:var(--win-input);display:flex;align-items:center">
+                <span style="color:var(--text-strong)">李玩</span>
+              </div>
+              <span class="win-btn-primary hl-box" style="position:relative">全部替换<span class="pin" style="top:-11px;right:-10px">1</span></span>
+              <span style="color:var(--text-secondary);padding:3px 6px;display:inline-flex;align-items:center;gap:5px" class="hl-box-sky"><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span>存入全局词库<span class="pin sky" style="top:-11px;right:-12px;width:19px;height:19px;font-size:10px">2</span></span>
+              <span class="win-btn" style="margin-left:auto">应用全局词库 (5)</span>
+            </div>
+          </div>
+          <div style="padding:14px 20px;font-size:12px;color:var(--text-muted)">
+            提示：点「应用全局词库」可把你积累的所有纠错规则，一键批量跑一遍当前历史文稿；手滑替错了随时点「撤销」秒回。
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>批量查找替换 + 一键撤销</strong><p>按 <kbd>Ctrl+F</kbd> 查找，<kbd>Ctrl+H</kbd> 直接展开替换栏，支持区分大小写（Aa）与替换后撤销。</p></div></div>
+          <div class="callout"><span class="callout-num sky">2</span><div><strong>边校对边沉淀词库</strong><p>勾选「存入全局词库」后，这次替换会自动记住，下次用 Whisper 或 Paraformer 转写新音频时自动纠正。</p></div></div>
+          <div class="callout"><span class="callout-num">3</span><div><strong>顶部独立词库管理</strong><p>点击顶部书签图标 <svg class="ic ic-sm"><use href="#ic-book-marked"/></svg> 打开宽敞的「全局纠错词库」大窗口，随时搜索、新增或删除词条。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 第 7 步 ==================== -->
+      <section id="step-7" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">STEP 07</span>
+          <h2>导出文档（TXT / Markdown / SRT / JSON）与飞书同步</h2>
+        </div>
+        <p class="step-lead">校对完成后，点击右上角「更多操作」即可一键导出各种格式，或同步发布到飞书云文档。</p>
+
+        <div class="shot-wrap">
+          <div class="win-body" style="min-height:270px">
+            <aside class="win-sidebar">
+              <div class="win-tabs">
+                <div class="win-tabs-left"><span class="on">全部 2</span><span>收藏 0</span><span>队列</span></div>
+                <span class="hl-box-sky" style="padding:1px 5px;color:var(--text-strong);position:relative">
+                  批量导出
+                  <span class="pin sky" style="top:-11px;right:-10px;width:19px;height:19px;font-size:10px">3</span>
+                </span>
+              </div>
+              <div class="win-rec active"><div>节点搭建</div><div class="win-rec-meta">16:01 · 4,169 字</div></div>
+            </aside>
+            <div class="win-main">
+              <div class="win-pane-bar">
+                <div class="win-pane-tabs"><span class="on">时间轴</span><span>Markdown</span><span>纯文本</span></div>
+                <span class="win-btn" style="background:var(--surface-active);border-color:var(--border-strong);color:var(--text-strong)">更多操作</span>
+              </div>
+              <!-- 下拉菜单模拟 -->
+              <div style="padding:10px 16px;display:flex;justify-content:flex-end">
+                <div style="width:215px;border-radius:10px;border:1px solid var(--border-strong);background:var(--win-menu-bg);padding:6px;box-shadow:var(--menu-shadow);font-size:12px;display:flex;flex-direction:column;gap:2px">
+                  <div style="padding:6px 8px;border-radius:6px;color:var(--text);display:flex;align-items:center;gap:8px"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-star"/></svg>收藏记录</div>
+                  <div style="padding:6px 8px;border-radius:6px;color:var(--text);display:flex;align-items:center;gap:8px"><svg class="ic ic-sm" style="color:var(--text-muted)"><use href="#ic-copy"/></svg>复制</div>
+                  <div style="padding:6px 8px;border-radius:6px;color:var(--text);border-bottom:1px solid var(--border);margin-bottom:4px;padding-bottom:8px">发布到飞书</div>
+                  <div class="hl-box" style="padding:2px;position:relative">
+                    <div style="padding:5px 8px;border-radius:5px;background:var(--surface-active);color:var(--text-strong)">导出纯文本 (.txt)</div>
+                    <div style="padding:5px 8px;border-radius:5px;color:var(--text)">导出 Markdown (.md)</div>
+                    <div style="padding:5px 8px;border-radius:5px;color:var(--text)">导出字幕 (.srt)</div>
+                    <div style="padding:5px 8px;border-radius:5px;color:var(--text)">导出逐字时间戳 (.json)</div>
+                    <span class="pin" style="top:28px;left:-14px">1</span>
+                  </div>
+                  <div class="hl-box-sky" style="margin-top:6px;padding:6px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--text-secondary);position:relative">
+                    <div style="display:flex;justify-content:space-between;align-items:center"><span>包含元数据头</span><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span></div>
+                    <div style="display:flex;justify-content:space-between;align-items:center"><span>保留时间戳</span><span class="chk-box"><svg class="ic ic-sm"><use href="#ic-check"/></svg></span></div>
+                    <span class="pin sky" style="top:14px;left:-14px;width:19px;height:19px;font-size:10px">2</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <div class="callout"><span class="callout-num">1</span><div><strong>4 种格式直接导出</strong><p>点击即可弹出保存位置：TXT 适合发微信/喂 AI、Markdown 适合进 Obsidian/Notion、SRT 可直接导入剪映/PR 做字幕。</p></div></div>
+          <div class="callout"><span class="callout-num sky">2</span><div><strong>导出选项实时生效</strong><p>导出前在这里勾选或取消「包含元数据头」「保留时间戳」，点击导出立即按你的勾选生成，无多余二次弹窗。</p></div></div>
+          <div class="callout"><span class="callout-num sky">3</span><div><strong>批量打包 ZIP</strong><p>需要一次导出几十条记录时，点左侧列表顶部的「批量导出」，支持跨页多选打包成一个 ZIP。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 快捷键速查与 FAQ ==================== -->
+      <section id="shortcuts" class="step-section">
+        <div class="step-header">
+          <span class="step-badge">CHEATSHEET</span>
+          <h2>常用快捷键速查 &amp; 新手常见问题</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th style="width:180px">快捷键</th><th>作用</th><th style="width:160px">适用场景</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><kbd>Space</kbd></td><td>播放 / 暂停音频</td><td>阅读器任意位置</td></tr>
+              <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>音频快退 / 快进 5 秒</td><td>听校定位</td></tr>
+              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>跳转到上一句 / 下一句并高亮</td><td>时间轴视图</td></tr>
+              <tr><td><kbd>Ctrl+F</kbd> / <kbd>Ctrl+H</kbd></td><td>打开文内查找 / 直接展开批量替换</td><td>阅读器</td></tr>
+              <tr><td><kbd>Ctrl+K</kbd></td><td>聚焦左侧历史记录搜索框</td><td>全局</td></tr>
+              <tr><td><kbd>Ctrl+N</kbd> / <kbd>Ctrl+O</kbd></td><td>新建转录 / 打开本地文件选择器</td><td>全局 / 导入页</td></tr>
+              <tr><td><kbd>Ctrl+V</kbd></td><td>粘贴已复制的音视频文件进入导入清单</td><td>导入页</td></tr>
+              <tr><td><kbd>Ctrl+,</kbd></td><td>打开偏好设置（切换明暗主题、模型目录、GPU 设备）</td><td>全局</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="faq-grid">
+          <div class="faq-card">
+            <h3>Q：Whisper Large v3 Turbo 对电脑配置有要求吗？</h3>
+            <p>有 NVIDIA 独立显卡时自动启用 GPU 加速，1 小时音频几分钟即可转完；没有独显也能用 CPU 自动运行。若老旧轻薄本只转纯中文，可在模型库切换到轻量的 <strong>Paraformer 中文极速版（228 MB）</strong>。</p>
+          </div>
+          <div class="faq-card">
+            <h3>Q：删除记录会把我的原视频/录音删掉吗？</h3>
+            <p>绝对不会。删除记录只会清理软件内部复制的回听音轨，你电脑里原始的音视频文件始终安然无恙。</p>
+          </div>
+          <div class="faq-card">
+            <h3>Q：我的数据存在哪里？会上传云端吗？</h3>
+            <p>全部存在本机（Windows 在安装目录的 <code>data/</code> 下，macOS 在应用支持目录）。除了你主动下载模型、检查更新或点击「发布到飞书」外，全程零联网。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // 主题切换（默认暗色，支持一键切换浅色并自动记忆）
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('theme-toggle');
+    const toggleIcon = document.getElementById('theme-toggle-icon');
+    const toggleText = document.getElementById('theme-toggle-text');
+    const themePill = document.getElementById('theme-pill');
+    const mockThemeUses = Array.from(document.querySelectorAll('.mock-theme-use'));
+
+    function applyTheme(theme) {
+      const isLight = theme === 'light';
+      root.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      toggleIcon.setAttribute('href', isLight ? '#ic-moon' : '#ic-sun');
+      toggleText.textContent = isLight ? '暗色主题' : '浅色主题';
+      themePill.textContent = isLight ? 'v0.2.1 · 浅色主题示例 · 离线本地转写' : 'v0.2.1 · 暗色主题示例 · 离线本地转写';
+      mockThemeUses.forEach((el) => el.setAttribute('href', isLight ? '#ic-moon' : '#ic-sun'));
+      try { localStorage.setItem('mono-guide-theme', isLight ? 'light' : 'dark'); } catch {}
+    }
+
+    let initialTheme = 'dark';
+    try {
+      const saved = localStorage.getItem('mono-guide-theme');
+      if (saved === 'light' || saved === 'dark') initialTheme = saved;
+    } catch {}
+    applyTheme(initialTheme);
+
+    toggleBtn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+    });
+
+    // 滚动自动高亮左侧目录当前项
+    const links = Array.from(document.querySelectorAll('.toc a'));
+    const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = '#' + entry.target.id;
+        links.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === id));
+      });
+    }, { rootMargin: '-15% 0px -65% 0px' });
+    sections.forEach((sec) => observer.observe(sec));
+  </script>
+</body>
+</html>

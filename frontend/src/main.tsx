@@ -28,6 +28,10 @@ declare function openOnboarding(
   mountDropdown: (container: Element) => OnboardingDropdown,
 ): Promise<Settings>;
 
+window.addEventListener('contextmenu', (event) => {
+  event.preventDefault();
+});
+
 async function start() {
   await desktop.prepare();
   const settings = loadSettings();

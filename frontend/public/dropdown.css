@@ -11,8 +11,8 @@
 .dark .mono-dropdown, .dark .mono-dropdown-menu {
   --dropdown-surface:#18181b;
   --dropdown-border:#3f3f46;
-  --dropdown-ink:#f4f4f5;
-  --dropdown-muted:#a1a1aa;
+  --dropdown-ink:var(--dark-text);
+  --dropdown-muted:var(--dark-text-secondary);
   --dropdown-hover:#262629;
   --dropdown-selected:#303035;
   --dropdown-focus:#a1a1aa;

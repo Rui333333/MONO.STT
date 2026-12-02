@@ -81,12 +81,12 @@ function ModelLibrary({
                   children: [
                     jsxRuntime.jsx("h2", {
                       className:
-                        "text-[14px] font-semibold text-neutral-950 dark:text-neutral-50 whitespace-nowrap",
+                        "text-[14px] font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)] whitespace-nowrap",
                       children: "本地语音模型库",
                     }),
                     jsxRuntime.jsxs("span", {
                       className:
-                        "text-[12px] font-mono tabular-nums text-neutral-400 dark:text-neutral-500 truncate",
+                        "text-[12px] font-mono tabular-nums text-neutral-400 dark:text-[var(--dark-text-muted)] truncate",
                       children: [
                         "已安装 ",
                         m.length,
@@ -101,7 +101,7 @@ function ModelLibrary({
                   onClick: a,
                   "aria-label": "关闭窗口",
                   className:
-                    "p-1 text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 rounded transition-colors",
+                    "p-1 text-neutral-400 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] rounded transition-colors",
                   children: jsxRuntime.jsx(X, {
                     className: "w-4 h-4",
                   }),
@@ -137,7 +137,7 @@ function ModelLibrary({
                       {
                         type: "button",
                         onClick: () => C(S.id),
-                        className: `transition-colors whitespace-nowrap ${p === S.id ? "font-semibold text-neutral-950 dark:text-neutral-50" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"}`,
+                        className: `transition-colors whitespace-nowrap ${p === S.id ? "font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)]" : "text-neutral-500 hover:text-neutral-900 dark:hover:text-[var(--dark-text)]"}`,
                         children: S.label,
                       },
                       S.id,
@@ -160,7 +160,7 @@ function ModelLibrary({
                           onChange: (S) => D(S.target.value),
                           placeholder: "筛选模型...",
                           className:
-                            "w-36 sm:w-44 h-7 pl-7 pr-2.5 text-[12px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300",
+                            "w-36 sm:w-44 h-7 pl-7 pr-2.5 text-[12px] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md text-neutral-900 dark:text-[var(--dark-text-strong)] focus:outline-none focus:border-neutral-900 dark:focus:border-neutral-300",
                         }),
                       ],
                     }),
@@ -207,12 +207,12 @@ function ModelLibrary({
                                   children: [
                                     jsxRuntime.jsx("span", {
                                       className:
-                                        "text-[13.5px] font-semibold text-neutral-950 dark:text-neutral-50",
+                                        "text-[13.5px] font-semibold text-neutral-950 dark:text-[var(--dark-text-strong)]",
                                       children: S.name,
                                     }),
                                     jsxRuntime.jsxs("span", {
                                       className:
-                                        "text-[11.5px] font-mono tabular-nums text-neutral-400 dark:text-neutral-500",
+                                        "text-[11.5px] font-mono tabular-nums text-neutral-400 dark:text-[var(--dark-text-muted)]",
                                       children: [
                                         S.format,
                                         " · ",
@@ -225,7 +225,7 @@ function ModelLibrary({
                                 }),
                                 jsxRuntime.jsx("p", {
                                   className:
-                                    "text-[12.5px] text-neutral-500 dark:text-neutral-400 leading-snug",
+                                    "text-[12.5px] text-neutral-500 dark:text-[var(--dark-text-secondary)] leading-snug",
                                   children: S.description,
                                 }),
                                 (S.status === "downloading" ||
@@ -241,12 +241,12 @@ function ModelLibrary({
                                           style: {
                                             width: `${S.progress}%`,
                                           },
-                                          className: `h-full transition-[width] duration-200 ${S.status === "paused" ? "bg-neutral-400 dark:bg-neutral-600" : "bg-neutral-950 dark:bg-[#D4D8E0]"}`,
+                                          className: `h-full transition-[width] duration-200 ${S.status === "paused" ? "bg-neutral-400 dark:bg-neutral-600" : "bg-neutral-950 dark:bg-[var(--dark-control)]"}`,
                                         }),
                                       }),
                                       jsxRuntime.jsxs("div", {
                                         className:
-                                          "flex items-center justify-between text-[11px] font-mono tabular-nums text-neutral-500 dark:text-neutral-400",
+                                          "flex items-center justify-between text-[11px] font-mono tabular-nums text-neutral-500 dark:text-[var(--dark-text-secondary)]",
                                         children: [
                                           jsxRuntime.jsx("span", {
                                             children:
@@ -278,7 +278,7 @@ function ModelLibrary({
                                     type: "button",
                                     onClick: () => d(S.id),
                                     className:
-                                      "h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-neutral-950 text-white dark:bg-[#D4D8E0] dark:text-[#111317] dark:hover:bg-[#E5EAF3] text-[12px] font-medium hover:opacity-90 transition-all whitespace-nowrap",
+                                      "h-7 px-3 inline-flex items-center gap-1.5 rounded-md bg-neutral-950 text-white dark:bg-[var(--dark-control)] dark:text-[#111317] dark:hover:bg-[var(--dark-control-hover)] text-[12px] font-medium hover:opacity-90 transition-all whitespace-nowrap",
                                     children: [
                                       jsxRuntime.jsx(Download, {
                                         className: "w-3 h-3",
@@ -294,7 +294,7 @@ function ModelLibrary({
                                     onClick: () => x(S.id),
                                     "aria-label": "取消下载",
                                     className:
-                                      "p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100",
+                                      "p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)]",
                                     children: jsxRuntime.jsx(X, {
                                       className: "w-3.5 h-3.5",
                                     }),
@@ -305,7 +305,7 @@ function ModelLibrary({
                                       b
                                         ? jsxRuntime.jsxs("span", {
                                             className:
-                                              "h-7 px-2.5 inline-flex items-center gap-1 rounded-md border border-neutral-950 dark:border-neutral-200 text-[12px] font-medium text-neutral-950 dark:text-neutral-100 whitespace-nowrap",
+                                              "h-7 px-2.5 inline-flex items-center gap-1 rounded-md border border-neutral-950 dark:border-neutral-200 text-[12px] font-medium text-neutral-950 dark:text-[var(--dark-text-strong)] whitespace-nowrap",
                                             children: [
                                               jsxRuntime.jsx(Check, {
                                                 className: "w-3 h-3",
@@ -319,7 +319,7 @@ function ModelLibrary({
                                             type: "button",
                                             onClick: () => g(S.id),
                                             className:
-                                              "h-7 px-2.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-[12px] text-neutral-700 dark:text-neutral-300 hover:border-neutral-950 dark:hover:border-neutral-200 hover:text-neutral-950 dark:hover:text-white transition-colors whitespace-nowrap",
+                                              "h-7 px-2.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-[12px] text-neutral-700 dark:text-[var(--dark-text)] hover:border-neutral-950 dark:hover:border-neutral-200 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] transition-colors whitespace-nowrap",
                                             children: "切换使用",
                                           }),
                                       c === S.id
@@ -333,14 +333,14 @@ function ModelLibrary({
                                                   (i(S.id), r(null));
                                                 },
                                                 className:
-                                                  "h-7 px-2 rounded bg-neutral-950 text-white dark:bg-[#D4D8E0] dark:text-[#111317] font-medium whitespace-nowrap",
+                                                  "h-7 px-2 rounded bg-neutral-950 text-white dark:bg-[var(--dark-control)] dark:text-[#111317] font-medium whitespace-nowrap",
                                                 children: "移除",
                                               }),
                                               jsxRuntime.jsx("button", {
                                                 type: "button",
                                                 onClick: () => r(null),
                                                 className:
-                                                  "px-1.5 text-neutral-500 hover:text-neutral-950 dark:hover:text-neutral-100",
+                                                  "px-1.5 text-neutral-500 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)]",
                                                 children: "取消",
                                               }),
                                             ],
@@ -350,7 +350,7 @@ function ModelLibrary({
                                             onClick: () => r(S.id),
                                             "aria-label": `\u79FB\u9664 ${S.name}`,
                                             className:
-                                              "p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors",
+                                              "p-1.5 text-neutral-400 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] transition-colors",
                                             children: jsxRuntime.jsx(Trash2, {
                                               className: "w-3.5 h-3.5",
                                             }),
@@ -367,7 +367,7 @@ function ModelLibrary({
             }),
             jsxRuntime.jsxs("div", {
               className:
-                "h-9 px-5 border-t border-neutral-100 dark:border-neutral-900 bg-neutral-50/70 dark:bg-neutral-950 flex items-center justify-between gap-4 text-[11px] font-mono text-neutral-400 dark:text-neutral-500 shrink-0",
+                "h-9 px-5 border-t border-neutral-100 dark:border-neutral-900 bg-neutral-50/70 dark:bg-neutral-950 flex items-center justify-between gap-4 text-[11px] font-mono text-neutral-400 dark:text-[var(--dark-text-muted)] shrink-0",
               children: [
                 jsxRuntime.jsxs("button", {
                   type: "button",

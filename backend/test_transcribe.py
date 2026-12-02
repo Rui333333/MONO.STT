@@ -114,3 +114,14 @@ class CorrectionTimingTests(unittest.TestCase):
         pinyin = _load_pinyin_map()
         self.assertIn("tao", pinyin["涛"])
         self.assertIn("tao", pinyin["套"])
+
+    def test_paraformer_punctuation_dirs_include_windows_runtime_locations(self):
+        from pathlib import Path
+        import sys
+        import transcribe
+
+        dirs = transcribe.paraformer_punctuation_dirs(Path("C:/app/models/paraformer-zh-int8"))
+        worker_dir = Path(transcribe.__file__).resolve().parent
+        self.assertIn(Path(sys.executable).resolve().parent, dirs)
+        self.assertIn(worker_dir.parent / "runtime", dirs)
+        self.assertIn(Path("C:/app/models"), dirs)

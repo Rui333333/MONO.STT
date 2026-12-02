@@ -622,9 +622,20 @@ class ParaformerPunctuation:
         return marks
 
 
-def load_paraformer_punctuation(model_dir):
+def paraformer_punctuation_dirs(model_dir):
     worker_dir = Path(__file__).resolve().parent
-    for directory in (worker_dir, worker_dir / "runtime", model_dir.parent):
+    candidates = [
+        worker_dir,
+        worker_dir / "runtime",
+        worker_dir.parent / "runtime",
+        Path(sys.executable).resolve().parent,
+        model_dir.parent,
+    ]
+    return list(dict.fromkeys(candidates))
+
+
+def load_paraformer_punctuation(model_dir):
+    for directory in paraformer_punctuation_dirs(model_dir):
         path = directory / CT_PUNC_NAME
         if path.is_file():
             try:

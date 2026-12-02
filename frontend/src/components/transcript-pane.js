@@ -343,7 +343,7 @@ function TranscriptPane({
                 {
                   type: "button",
                   onClick: () => showTab(M.id),
-                  className: `h-10 border-b-2 transition-colors whitespace-nowrap ${view === M.id ? "border-neutral-950 dark:border-[#CFD3DC] text-neutral-950 dark:text-[#E5EAF3] font-medium" : "border-transparent text-neutral-400 hover:text-neutral-800 dark:hover:text-[#CFD3DC]"}`,
+                  className: `h-10 border-b-2 transition-colors whitespace-nowrap ${view === M.id ? "border-neutral-950 dark:border-[var(--dark-text)] text-neutral-950 dark:text-[var(--dark-text-strong)] font-medium" : "border-transparent text-neutral-400 hover:text-neutral-800 dark:hover:text-[var(--dark-text)]"}`,
                   children: M.label,
                 },
                 M.id,
@@ -356,7 +356,7 @@ function TranscriptPane({
               !liveJob && jsxRuntime.jsx(DeletedSegments, {
                 entries: record.deletedSegments,
                 onRestore: restoreSegment,
-              }, record.id),
+              }, `deleted-${record.id}`),
               jsxRuntime.jsx("button", {
                 type: "button",
                 onClick: () => {
@@ -370,7 +370,7 @@ function TranscriptPane({
                 },
                 title: liveJob ? "文内查找 (Ctrl+F)" : "查找与替换 (Ctrl+F / Ctrl+H)",
                 "aria-pressed": searchOpen,
-                className: `p-1.5 rounded transition-colors ${searchOpen ? "text-neutral-950 dark:text-neutral-50 bg-neutral-100 dark:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-900"}`,
+                className: `p-1.5 rounded transition-colors ${searchOpen ? "text-neutral-950 dark:text-[var(--dark-text-strong)] bg-neutral-100 dark:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-100 dark:hover:bg-neutral-900"}`,
                 children: jsxRuntime.jsx(Search, {
                   className: "w-3.5 h-3.5",
                 }),
@@ -437,7 +437,7 @@ function TranscriptPane({
                       onOptions: onChangeExportOptions,
                       onExport: downloadTranscript,
                     },
-                    record.id,
+                    `menu-${record.id}`,
                   ),
             ],
           }),
@@ -512,11 +512,11 @@ function TranscriptPane({
                       "aria-label": "文档标题",
                       placeholder: "无标题记录",
                       className:
-                        "w-full text-[22px] sm:text-[24px] font-semibold tracking-tight text-neutral-950 dark:text-[#E5EAF3] bg-transparent border-none p-0 focus:outline-none focus:ring-0",
+                        "w-full text-[22px] sm:text-[24px] font-semibold tracking-tight text-neutral-950 dark:text-[var(--dark-text-strong)] bg-transparent border-none p-0 focus:outline-none focus:ring-0",
                     }),
                     jsxRuntime.jsxs("div", {
                       className:
-                        "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-400 dark:text-neutral-500 tabular-nums",
+                        "flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-neutral-400 dark:text-[var(--dark-text-muted)] tabular-nums",
                       children: [
                         jsxRuntime.jsx("span", {
                           className: "truncate max-w-[240px]",
@@ -596,7 +596,7 @@ function TranscriptPane({
                             type: "button",
                             onClick: appendSegment,
                             className:
-                              "inline-flex items-center gap-1 text-[12px] text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors",
+                              "inline-flex items-center gap-1 text-[12px] text-neutral-400 hover:text-neutral-900 dark:hover:text-[var(--dark-text-strong)] transition-colors",
                             children: [
                               jsxRuntime.jsx(Plus, {
                                 className: "w-3.5 h-3.5",
@@ -621,7 +621,7 @@ function TranscriptPane({
                             rows: 2,
                             placeholder: "补充备注（导出文档时将附于文末）...",
                             className:
-                              "reading-copy w-full text-[13px] text-neutral-600 dark:text-neutral-400 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0",
+                              "reading-copy w-full text-[13px] text-neutral-600 dark:text-[var(--dark-text-secondary)] placeholder:text-neutral-400 dark:placeholder:text-neutral-600 bg-transparent resize-none border-none p-0 focus:outline-none focus:ring-0",
                           }),
                         }),
                     ],
@@ -746,20 +746,23 @@ function TranscriptPane({
           durationSec: record.durationSec,
           audioUrl: record.audioUrl,
           playbackRate,
-          adjacentSentenceTime: (time, direction) => {
-            const position = time + 0.002;
-            const segments = record.segments;
-            const current = readingSegmentAt(segments, segmentIndex, position);
-            const target = direction === 1
-              ? segments.find((segment) => segment.startSec > position)
-              : current
-                ? segments[segments.findIndex((segment) => segment.id === current) - 1]
-                : segments.findLast((segment) => segment.startSec < position);
-            if (target) {
-              reading.revealSegment(target.id);
-              return target.startSec;
-            }
-          },
+          adjacentSentenceTime:
+            view === "timeline"
+              ? (time, direction) => {
+                  const position = time + 0.002;
+                  const segments = record.segments;
+                  const current = readingSegmentAt(segments, segmentIndex, position);
+                  const target = direction === 1
+                    ? segments.find((segment) => segment.startSec > position)
+                    : current
+                      ? segments[segments.findIndex((segment) => segment.id === current) - 1]
+                      : segments.findLast((segment) => segment.startSec < position);
+                  if (target) {
+                    reading.revealSegment(target.id);
+                    return target.startSec;
+                  }
+                }
+              : undefined,
           currentTime: currentTime,
           onSeek: (M) => setCurrentTime(M),
           onTimeUpdate: (M) => setCurrentTime(M),

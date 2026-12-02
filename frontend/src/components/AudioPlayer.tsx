@@ -8,7 +8,7 @@ interface AudioPlayerProps {
   audioUrl?: string;
   currentTime: number;
   playbackRate: number;
-  adjacentSentenceTime(time: number, direction: -1 | 1): number | undefined;
+  adjacentSentenceTime?(time: number, direction: -1 | 1): number | undefined;
   onSeek(time: number): void;
   onTimeUpdate?(time: number): void;
   onPlayingChange(playing: boolean): void;
@@ -81,7 +81,10 @@ export function AudioPlayer({
 
     switch (event.key) {
       case ' ':
-        if (target?.closest('button, [role="button"], a[href]')) return;
+        if (
+          target?.closest('button, [role="button"], a[href]') &&
+          !target.closest('.reading-word, .reading-timestamp')
+        ) return;
         event.preventDefault();
         if (!event.repeat) togglePlayback();
         break;
@@ -92,6 +95,7 @@ export function AudioPlayer({
         break;
       case 'ArrowUp':
       case 'ArrowDown': {
+        if (!adjacentSentenceTime) return;
         event.preventDefault();
         const position = adjacentSentenceTime(player.currentTime, event.key === 'ArrowUp' ? -1 : 1);
         if (position !== undefined) seek(position);
@@ -117,8 +121,8 @@ export function AudioPlayer({
   }
 
   const playbackColor = audioUrl && !audioMissing
-    ? 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-[#D4D8E0] dark:text-[#111317] dark:hover:bg-[#E5EAF3]'
-    : 'border border-neutral-300 dark:border-neutral-700 text-neutral-500 dark:text-neutral-500';
+    ? 'bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-[var(--dark-control)] dark:text-[#111317] dark:hover:bg-[var(--dark-control-hover)]'
+    : 'border border-neutral-300 dark:border-neutral-700 text-neutral-500 dark:text-[var(--dark-text-muted)]';
 
   return (
     <div className="h-14 px-5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-950 flex items-center gap-4 shrink-0">
@@ -150,7 +154,7 @@ export function AudioPlayer({
           audioUrl ? <Play className="w-3.5 h-3.5 ml-0.5" /> : <Volume2 className="w-3.5 h-3.5" />
         )}
       </button>
-      <span className="font-mono text-[11.5px] tabular-nums text-neutral-500 dark:text-neutral-400 w-10 text-right shrink-0">
+      <span className="font-mono text-[11.5px] tabular-nums text-neutral-500 dark:text-[var(--dark-text-secondary)] w-10 text-right shrink-0">
         {formatDuration(currentTime)}
       </span>
       <div
@@ -167,7 +171,7 @@ export function AudioPlayer({
           const ratio = index / Math.max(waveform.length, 1);
           const height = `${Math.max(18, Math.round(level * 100))}%`;
           const color = ratio <= progress
-            ? 'bg-neutral-950 dark:bg-[#CFD3DC]'
+            ? 'bg-neutral-950 dark:bg-[var(--dark-text)]'
             : 'bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-500 dark:group-hover:bg-neutral-500';
           return (
             <button key={index} type="button" tabIndex={-1} onClick={() => seekWaveform(index)}
@@ -178,7 +182,7 @@ export function AudioPlayer({
           );
         })}
       </div>
-      <span className="font-mono text-[11.5px] tabular-nums text-neutral-400 dark:text-neutral-500 w-10 shrink-0">
+      <span className="font-mono text-[11.5px] tabular-nums text-neutral-400 dark:text-[var(--dark-text-muted)] w-10 shrink-0">
         {formatDuration(duration)}
       </span>
     </div>

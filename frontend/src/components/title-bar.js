@@ -62,7 +62,7 @@ function TitleBar({
             onClick: a,
             "aria-label": e ? "收起记录栏" : "展开记录栏",
             title: e ? "收起记录栏" : "展开记录栏",
-            className: `p-1.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 ${e ? "text-neutral-900 dark:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800"}`,
+            className: `p-1.5 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 ${e ? "text-neutral-900 dark:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800" : "text-neutral-500 hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800"}`,
             children: jsxRuntime.jsx(PanelLeft, {
               className: "w-4 h-4",
               strokeWidth: 1.75,
@@ -83,7 +83,7 @@ function TitleBar({
               }),
               jsxRuntime.jsx("span", {
                 className:
-                  "text-[13px] font-semibold tracking-tight text-neutral-950 dark:text-neutral-50 whitespace-nowrap",
+                  "text-[13px] font-semibold tracking-tight text-neutral-950 dark:text-[var(--dark-text-strong)] whitespace-nowrap",
                 children: "MONO.STT",
               }),
             ],
@@ -130,7 +130,7 @@ function TitleBar({
             title: "全局纠错词库",
             "aria-label": "全局纠错词库",
             className:
-              "p-1.5 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
+              "p-1.5 rounded-md text-neutral-600 dark:text-[var(--dark-text-secondary)] hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
             children: jsxRuntime.jsx(BookMarked, {
               className: "w-4 h-4",
               strokeWidth: 1.75,
@@ -141,7 +141,7 @@ function TitleBar({
             onClick: o,
             title: "本地模型库",
             className:
-              "p-1.5 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
+              "p-1.5 rounded-md text-neutral-600 dark:text-[var(--dark-text-secondary)] hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
             children: jsxRuntime.jsx(Cpu, {
               className: "w-4 h-4",
               strokeWidth: 1.75,
@@ -152,7 +152,7 @@ function TitleBar({
             onClick: n,
             title: "偏好设置 (Ctrl+,)",
             className:
-              "p-1.5 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
+              "p-1.5 rounded-md text-neutral-600 dark:text-[var(--dark-text-secondary)] hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
             children: jsxRuntime.jsx(Settings, {
               className: "w-4 h-4",
               strokeWidth: 1.75,
@@ -164,7 +164,7 @@ function TitleBar({
             "aria-label": x === "light" ? "切换深色外观" : "切换浅色外观",
             title: x === "light" ? "深色外观" : "浅色外观",
             className:
-              "p-1.5 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
+              "p-1.5 rounded-md text-neutral-600 dark:text-[var(--dark-text-secondary)] hover:text-neutral-950 dark:hover:text-[var(--dark-text-strong)] hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-colors",
             children:
               x === "light"
                 ? jsxRuntime.jsx(Moon, {
