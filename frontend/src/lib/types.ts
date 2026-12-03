@@ -28,6 +28,7 @@ export interface Settings {
   modelsDir: string;
   computeDevice: 'auto' | 'cpu' | 'cuda' | 'metal';
   cpuThreads: number;
+  closeAction?: 'ask' | 'tray' | 'quit';
 }
 
 export interface QueueJob {

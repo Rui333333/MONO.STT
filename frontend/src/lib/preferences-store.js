@@ -163,6 +163,7 @@ var initialModels = [
       includeMetadata: !0,
       includeTimestamps: !0,
     },
+    closeAction: "ask",
     globalTerms: [],
   };
 
@@ -218,6 +219,9 @@ function loadSettings() {
         ...defaultSettings.defaultExportOptions,
         ...(a.defaultExportOptions || {}),
       },
+      closeAction: ["ask", "tray", "quit"].includes(a.closeAction)
+        ? a.closeAction
+        : "ask",
       globalTerms: normalizeGlossaryTerms(a.globalTerms),
     };
   } catch {

@@ -18,9 +18,74 @@ def emit(kind, **fields):
     print(json.dumps({"kind": kind, **fields}, ensure_ascii=True), flush=True)
 
 
+def _refresh_windows_env_dirs():
+    """Read fresh PATH and CUDA_PATH* entries from the Windows registry.
+
+    A running desktop app keeps the environment snapshot from before CUDA was
+    installed, so re-detecting CUDA without restarting needs the live registry.
+    """
+    import winreg
+
+    cuda_dirs = []
+    path_dirs = []
+    roots = (
+        (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+        (winreg.HKEY_CURRENT_USER, r"Environment"),
+    )
+    for hive, subkey in roots:
+        try:
+            with winreg.OpenKey(hive, subkey) as key:
+                index = 0
+                while True:
+                    try:
+                        name, value, _ = winreg.EnumValue(key, index)
+                    except OSError:
+                        break
+                    index += 1
+                    if not isinstance(value, str) or not value.strip():
+                        continue
+                    upper = name.upper()
+                    if upper.startswith("CUDA_PATH"):
+                        base = Path(os.path.expandvars(value.strip()))
+                        for candidate in (base / "bin", base / "bin" / "x64", base):
+                            if candidate.is_dir():
+                                cuda_dirs.append(str(candidate))
+                    elif upper == "PATH":
+                        for entry in value.split(os.pathsep):
+                            expanded = os.path.expandvars(entry.strip().strip('"'))
+                            if expanded:
+                                path_dirs.append(expanded)
+        except OSError:
+            continue
+    return cuda_dirs, path_dirs
+
+
 def configure_dll_search():
     handles = []
     if os.name == "nt":
+        seen_dll_dirs = set()
+        current_path = os.environ.get("PATH", "")
+        seen_path = {
+            os.path.normcase(os.path.normpath(p))
+            for p in current_path.split(os.pathsep)
+            if p
+        }
+
+        def add_dir(folder_str, *, add_dll=True):
+            folder = Path(folder_str)
+            if not folder.is_dir():
+                return
+            norm = os.path.normcase(os.path.normpath(str(folder)))
+            if norm not in seen_path:
+                os.environ["PATH"] = str(folder) + os.pathsep + os.environ.get("PATH", "")
+                seen_path.add(norm)
+            if add_dll and norm not in seen_dll_dirs:
+                try:
+                    handles.append(os.add_dll_directory(str(folder)))
+                    seen_dll_dirs.add(norm)
+                except OSError:
+                    pass
+
         roots = site.getsitepackages()
         local = os.environ.get("LOCALAPPDATA")
         # Reuse the existing MONO.STT runtime when the installer omits CUDA DLLs.
@@ -28,14 +93,18 @@ def configure_dll_search():
             roots.append(str(Path(local) / "InkVoice" / "runtime" / "Lib" / "site-packages"))
         for root in dict.fromkeys(roots):
             for folder in Path(root).glob("nvidia/*/bin"):
-                os.environ["PATH"] = str(folder) + os.pathsep + os.environ["PATH"]
-                handles.append(os.add_dll_directory(str(folder)))
+                add_dir(folder)
         program_files = os.environ.get("ProgramFiles")
         if program_files:
             toolkit = Path(program_files) / "NVIDIA GPU Computing Toolkit" / "CUDA"
-            for folder in sorted(toolkit.glob("v12.*/bin"), reverse=True):
-                os.environ["PATH"] = str(folder) + os.pathsep + os.environ["PATH"]
-                handles.append(os.add_dll_directory(str(folder)))
+            for pattern in ("v12.*/bin", "v12.*/bin/x64"):
+                for folder in sorted(toolkit.glob(pattern), reverse=True):
+                    add_dir(folder)
+        reg_cuda_dirs, reg_path_dirs = _refresh_windows_env_dirs()
+        for folder in reg_cuda_dirs:
+            add_dir(folder)
+        for folder in reg_path_dirs:
+            add_dir(folder, add_dll="cuda" in folder.lower())
     return handles
 
 

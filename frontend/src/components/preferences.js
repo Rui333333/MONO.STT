@@ -185,6 +185,48 @@ function Preferences({
                           ],
                         }),
                         jsxRuntime.jsxs("div", {
+                          className: "flex items-center justify-between gap-3",
+                          children: [
+                            jsxRuntime.jsxs("div", {
+                              children: [
+                                jsxRuntime.jsx("div", {
+                                  className:
+                                    "text-[13px] font-medium text-neutral-900 dark:text-[var(--dark-text-strong)]",
+                                  children: "关闭主窗口时",
+                                }),
+                                jsxRuntime.jsx("div", {
+                                  className: "text-[12px] text-neutral-500",
+                                  children: "点击右上角关闭按钮的默认行为",
+                                }),
+                              ],
+                            }),
+                            jsxRuntime.jsx("div", {
+                              className:
+                                "inline-flex p-0.5 bg-neutral-100 dark:bg-neutral-900 rounded-md shrink-0",
+                              children: [
+                                { id: "ask", label: "每次询问" },
+                                { id: "tray", label: "最小化到托盘" },
+                                { id: "quit", label: "直接退出" },
+                              ].map((s) =>
+                                jsxRuntime.jsx(
+                                  "button",
+                                  {
+                                    type: "button",
+                                    onClick: () =>
+                                      l({
+                                        ...t,
+                                        closeAction: s.id,
+                                      }),
+                                    className: `px-2.5 py-1 text-[12px] font-medium rounded transition-colors whitespace-nowrap ${(t.closeAction || "ask") === s.id ? "bg-white dark:bg-neutral-800 text-neutral-950 dark:text-[var(--dark-text-strong)] shadow-xs" : "text-neutral-500"}`,
+                                    children: s.label,
+                                  },
+                                  s.id,
+                                ),
+                              ),
+                            }),
+                          ],
+                        }),
+                        jsxRuntime.jsxs("div", {
                           className: "space-y-1.5",
                           children: [
                             jsxRuntime.jsx("label", {

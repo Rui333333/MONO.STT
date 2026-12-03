@@ -13,7 +13,7 @@
 
 <section class="window" id="window" aria-label="MONO.STT 首次设置">
   <aside class="rail" aria-label="设置步骤">
-    <div class="brand">
+    <div class="brand" data-drag-region>
       <div class="brand-mark">
         <img src="wave-text.svg" width="24" alt="">
         <span>MONO.STT</span>
@@ -30,6 +30,13 @@
   </aside>
 
   <main class="main">
+    <header class="window-bar" data-drag-region>
+      <div class="window-controls" id="windowControls">
+        <button type="button" class="window-control min" data-action="win-min" title="最小化" aria-label="最小化"><i aria-hidden="true"></i></button>
+        <button type="button" class="window-control max" id="winMaxBtn" data-action="win-max" title="最大化" aria-label="最大化"><i aria-hidden="true"></i></button>
+        <button type="button" class="window-control close" data-action="win-close" title="关闭" aria-label="关闭"><i aria-hidden="true"></i></button>
+      </div>
+    </header>
     <div class="content" id="content"></div>
     <footer class="footer" id="actions"></footer>
   </main>

@@ -18,7 +18,7 @@ use std::{
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
 };
-use tauri::{ipc::Channel, path::BaseDirectory, Manager};
+use tauri::{ipc::Channel, path::BaseDirectory, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 #[cfg(windows)]
@@ -776,8 +776,32 @@ fn set_shell_icons(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::err
     Ok(())
 }
 
+#[tauri::command]
+fn hide_main_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn exit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+fn is_onboarding_completed(app: &tauri::AppHandle) -> bool {
+    app.try_state::<store::Store>()
+        .and_then(|store| {
+            let conn = store.conn.lock().ok()?;
+            conn.query_row(
+                "SELECT value FROM kv WHERE key = 'mono_onboarding_v1'",
+                [],
+                |row| row.get::<_, String>(0),
+            )
+            .ok()
+        })
+        .is_some_and(|v| !v.is_empty())
+}
+
 fn main() {
-    use tauri::menu::{Menu, MenuItem};
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
     tauri::Builder::default()
         .manage(export_feedback::ExportLocation::default())
@@ -791,14 +815,48 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    if is_onboarding_completed(window.app_handle()) {
+                        api.prevent_close();
+                        let _ = window.emit("request-close", ());
+                    }
+                }
+            }
+        })
         .setup(|app| {
             #[cfg(windows)]
             if let Some(window) = app.get_webview_window("main") {
                 set_shell_icons(&window)?;
             }
             let open = MenuItem::with_id(app, "open", "打开 MONO.STT", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let sep1 = PredefinedMenuItem::separator(app)?;
+            let import_files =
+                MenuItem::with_id(app, "import-files", "导入音视频文件…", true, None::<&str>)?;
+            let import_folder =
+                MenuItem::with_id(app, "import-folder", "导入文件夹…", true, None::<&str>)?;
+            let sep2 = PredefinedMenuItem::separator(app)?;
+            let preferences =
+                MenuItem::with_id(app, "preferences", "偏好设置", true, None::<&str>)?;
+            let check_updates =
+                MenuItem::with_id(app, "check-updates", "检查更新", true, None::<&str>)?;
+            let sep3 = PredefinedMenuItem::separator(app)?;
+            let quit = MenuItem::with_id(app, "quit", "退出 MONO.STT", true, None::<&str>)?;
+            let menu = Menu::with_items(
+                app,
+                &[
+                    &open,
+                    &sep1,
+                    &import_files,
+                    &import_folder,
+                    &sep2,
+                    &preferences,
+                    &check_updates,
+                    &sep3,
+                    &quit,
+                ],
+            )?;
             TrayIconBuilder::with_id("main-tray")
                 .icon(tauri::include_image!("icons/tray.png"))
                 .tooltip("MONO.STT")
@@ -806,6 +864,10 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => restore_main(app),
+                    action @ ("import-files" | "import-folder" | "preferences" | "check-updates") => {
+                        restore_main(app);
+                        let _ = app.emit("tray-action", action);
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -824,6 +886,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             show_startup_window,
+            hide_main_window,
+            exit_app,
             init_store,
             updates::app_update_info,
             updates::check_app_update,

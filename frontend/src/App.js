@@ -1,3 +1,4 @@
+import { CloseConfirmDialog } from './components/CloseConfirmDialog';
 import { ExportSuccess } from './components/ExportSuccess';
 import { GlobalGlossaryDialog } from './components/GlobalGlossaryEditor';
 import { JobRecoveryDialog } from './components/JobRecoveryDialog';
@@ -31,6 +32,7 @@ function App() {
   }, []);
   const [exportReceipt, setExportReceipt] = React.useState(null);
   const [recoveryJobId, setRecoveryJobId] = React.useState(null);
+  const [closeDialogOpen, setCloseDialogOpen] = React.useState(false);
   const [screen, setScreen] = React.useState(null),
     [draft, setDraft] = React.useState([]),
     [termsPath, setTermsPath] = React.useState(null),
@@ -220,7 +222,69 @@ function App() {
         notify(String(err));
       }
     },
-    handleDragEnter = (v) => {
+    pickFolder = async () => {
+      try {
+        await reviewFiles(await desktop.invoke("pick_media_folder"));
+      } catch (err) {
+        notify(String(err));
+      }
+    },
+    trayHandlers = React.useRef({});
+  trayHandlers.current = {
+    "import-files": () => pick(),
+    "import-folder": () => pickFolder(),
+    preferences: () => setPreferencesOpen(true),
+    "check-updates": () => MonoUpdates.open(),
+    "request-close": () => {
+      const action = settings.closeAction || "ask";
+      if (action === "tray") {
+        desktop.invoke("hide_main_window").catch((err) => notify(String(err)));
+      } else if (action === "quit") {
+        desktop.invoke("exit_app").catch((err) => notify(String(err)));
+      } else {
+        setCloseDialogOpen(true);
+      }
+    },
+  };
+  const handleConfirmClose = async (action, remember) => {
+    setCloseDialogOpen(false);
+    if (remember) {
+      const next = { ...settings, closeAction: action };
+      setSettings(next);
+      saveSettings(next);
+      try {
+        await window.MonoStore?.queue;
+      } catch {}
+    }
+    try {
+      await desktop.invoke(action === "tray" ? "hide_main_window" : "exit_app");
+    } catch (err) {
+      notify(String(err));
+    }
+  };
+  React.useEffect(() => {
+    const listen = window.__TAURI__?.event?.listen;
+    if (!listen) return;
+    let active = true;
+    const unlistenTray = listen("tray-action", ({ payload }) => {
+      if (!active) return;
+      trayHandlers.current[payload]?.();
+    });
+    const unlistenClose = listen("request-close", () => {
+      if (!active) return;
+      trayHandlers.current["request-close"]?.();
+    });
+    return () => {
+      active = false;
+      Promise.resolve(unlistenTray)
+        .then((stop) => typeof stop === "function" && stop())
+        .catch(() => {});
+      Promise.resolve(unlistenClose)
+        .then((stop) => typeof stop === "function" && stop())
+        .catch(() => {});
+    };
+  }, []);
+  let handleDragEnter = (v) => {
       (v.preventDefault(),
         (dragDepth.current += 1),
         v.dataTransfer.types.includes("Files") && setDragOver(!0));
@@ -719,6 +783,14 @@ function App() {
           )
         );
       })(),
+      jsxRuntime.jsx(CloseConfirmDialog, {
+        open: closeDialogOpen,
+        hasActiveJobs: jobs.some(
+          (job) => job.stage === "queued" || queueActiveStages.has(job.stage),
+        ),
+        onCancel: () => setCloseDialogOpen(false),
+        onConfirm: handleConfirmClose,
+      }),
       notice &&
         jsxRuntime.jsx("div", {
           role: "status",

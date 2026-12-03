@@ -91,6 +91,13 @@ function viewDevice() {
   `;
 }
 
+function modelBarStatusText() {
+  if (state.busyAction === 'local') return '正在校验本地模型';
+  return state.verifying
+    ? '正在校验模型文件完整性'
+    : '正在下载当前文件 · ' + (state.bytes / 1048576).toFixed(1) + ' MB';
+}
+
 function viewModel() {
   const selected = currentModel();
   const ready = isModelReady(selected.id);
@@ -98,9 +105,7 @@ function viewModel() {
 
   let barLeft = '';
   if (busyModel) {
-    const status = state.busyAction === 'local' ? '正在校验本地模型' :
-      state.verifying ? '正在校验模型文件完整性' : '正在下载当前文件 · ' + (state.bytes / 1048576).toFixed(1) + ' MB';
-    barLeft = `<span>${status}</span>`;
+    barLeft = `<span>${modelBarStatusText()}</span>`;
   } else if (ready) {
     barLeft = `<span class="ready-flag"><span class="dot-ok"></span>${escapeText(selected.name)} 已校验就绪</span>`;
   } else {
@@ -138,7 +143,7 @@ function viewModel() {
       <div class="setup-source"><span>下载源</span><div id="setup-source"></div></div>
     </div>
     <div class="model-bar">
-      <div class="model-bar-status">${barLeft}</div>
+      <div class="model-bar-status" id="model-bar-status">${barLeft}</div>
       <div class="btn-group">
         <button type="button" class="btn btn-outline" data-action="local" ${state.busy ? 'disabled' : ''}>导入本地</button>
         <button type="button" class="btn btn-solid" data-action="download" ${(state.busy || ready) ? 'disabled' : ''}>
@@ -230,6 +235,7 @@ function updateTheme() {
 }
 
 let sourceDropdown;
+let renderedStep = -1;
 function render() {
   sourceDropdown?.unmount();
   sourceDropdown = null;
@@ -248,9 +254,11 @@ function render() {
 
   const views = [viewDevice, viewModel, viewTest, viewDone];
   const h = HEADERS[state.step];
+  const stepChanged = renderedStep !== state.step;
+  renderedStep = state.step;
 
   $('content').innerHTML = `
-    <div class="step-panel">
+    <div class="step-panel${stepChanged ? ' is-entering' : ''}">
       <div class="header">
         <h1>${h.title}</h1>
         <p class="desc">${h.desc}</p>
@@ -316,13 +324,55 @@ async function scanDirectory(directory) {
 }
 
 async function detect() {
+  const wasAvailable = Boolean(state.hardware?.cudaAvailable);
   await perform('detect', '正在检测设备…', async () => {
     state.hardware = await bridge.invoke('gpu_status');
     if (!state.hardware.cudaAvailable) state.device = 'CPU';
+    else if (!macOS && !wasAvailable) state.device = 'GPU';
     state.tested = false;
     state.note = state.hardware.cudaAvailable ? 'CUDA 可用，也可以选择 CPU。' : '可选择 CPU，然后通过试转录确认。';
   });
 }
+
+function initWindowControls() {
+  const controls = $('windowControls');
+  const maxBtn = $('winMaxBtn');
+  const win = bridge.windowControl;
+  if (!controls || macOS || !win) {
+    if (controls) controls.hidden = true;
+    return;
+  }
+  const syncMaximized = async () => {
+    try {
+      const maximized = Boolean(await win.isMaximized?.());
+      if (!maxBtn) return;
+      maxBtn.classList.toggle('restore', maximized);
+      maxBtn.classList.toggle('max', !maximized);
+      const label = maximized ? '还原' : '最大化';
+      maxBtn.title = label;
+      maxBtn.setAttribute('aria-label', label);
+    } catch {}
+  };
+  syncMaximized();
+  const unsubscribe = win.onResized?.(syncMaximized);
+  window.addEventListener('pagehide', () => {
+    Promise.resolve(unsubscribe).then(stop => typeof stop === 'function' && stop()).catch(() => {});
+  }, {once:true});
+
+  document.addEventListener('mousedown', event => {
+    if (event.button !== 0 || event.detail > 1) return;
+    if (!event.target.closest('[data-drag-region]')) return;
+    if (event.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    win.startDragging?.().catch?.(() => {});
+  });
+  document.addEventListener('dblclick', event => {
+    if (!event.target.closest('[data-drag-region]')) return;
+    if (event.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+    win.toggleMaximize?.().catch?.(() => {});
+  });
+}
+
+initWindowControls();
 
 $('themeToggle').addEventListener('click', event => {
   const theme = state.theme === 'light' ? 'dark' : 'light';
@@ -333,6 +383,9 @@ $('window').addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button || button.disabled) return;
   const action = button.dataset.action;
+  if (action === 'win-min') { bridge.windowControl?.minimize?.().catch?.(() => {}); return; }
+  if (action === 'win-max') { bridge.windowControl?.toggleMaximize?.().catch?.(() => {}); return; }
+  if (action === 'win-close') { bridge.windowControl?.close?.().catch?.(() => {}); return; }
   if (action === 'preview-sample') {
     if (!sampleAudio.paused) { sampleAudio.pause(); return; }
     button.disabled = true;
@@ -379,7 +432,11 @@ $('window').addEventListener('click', async event => {
       progress => {
         state.verifying = progress.phase === 'verifying';
         if (Number.isFinite(progress.bytes)) state.bytes = progress.bytes;
-        render();
+        const statusEl = $('model-bar-status');
+        if (statusEl) {
+          const text = modelBarStatusText();
+          if (statusEl.textContent !== text) statusEl.textContent = text;
+        }
       });
     await scanDirectory(state.modelsDir);
     state.note = ok && isModelReady() ? '模型下载完成。' : '模型下载未完成。';

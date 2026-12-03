@@ -16,6 +16,14 @@ async function openOnboarding(settings, models, mountDropdown) {
       pick: modelLibrary.pick,
       download: modelLibrary.download,
       reveal: startup.ready,
+      windowControl: {
+        minimize: () => window.__TAURI__?.window?.getCurrentWindow().minimize(),
+        toggleMaximize: () => window.__TAURI__?.window?.getCurrentWindow().toggleMaximize(),
+        close: () => window.__TAURI__?.window?.getCurrentWindow().close(),
+        startDragging: () => window.__TAURI__?.window?.getCurrentWindow().startDragging(),
+        isMaximized: () => window.__TAURI__?.window?.getCurrentWindow().isMaximized(),
+        onResized: (handler) => window.__TAURI__?.window?.getCurrentWindow().onResized(handler),
+      },
       setTheme(theme) {
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.classList.toggle('light', theme === 'light');
