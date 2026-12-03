@@ -127,7 +127,7 @@ jobs:
           mount="$RUNNER_TEMP/mono-mount"
           mkdir -p "$mount"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" dist-macos/*.dmg
-          trap 'hdiutil detach "$mount"' EXIT
+          trap 'hdiutil detach "$mount" || hdiutil detach -force "$mount"' EXIT
           app="$mount/MONO.STT.app"
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/mono-stt" | grep -x arm64

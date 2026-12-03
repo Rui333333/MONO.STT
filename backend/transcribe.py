@@ -327,6 +327,41 @@ class ResumeInterrupted(RuntimeError):
     pass
 
 
+def check_mac_memory_pressure():
+    # Darwin exposes the same normal/warn/critical levels as memory-pressure events.
+    level = ctypes.c_int()
+    size = ctypes.c_size_t(ctypes.sizeof(level))
+    rc = ctypes.CDLL(None).sysctlbyname(b"kern.memorystatus_vm_pressure_level",
+                                        ctypes.byref(level), ctypes.byref(size), None, 0)
+    if rc == 0 and level.value >= 4:
+        raise RuntimeError("macOS 内存压力过高，已停止转录。请退出占用内存较多的应用后重试。")
+
+
+def mac_whisper_chunks(audio, boundary):
+    import numpy as np
+
+    with wave.open(str(audio), "rb") as wav:
+        frame = max(0, int((boundary - RESUME_OVERLAP) * SAMPLE_RATE))
+        total = wav.getnframes()
+        while frame < total:
+            check_mac_memory_pressure()
+            wav.setpos(frame)
+            pcm = np.frombuffer(wav.readframes(60 * SAMPLE_RATE), dtype="<i2")
+            count = len(pcm)
+            if not count:
+                raise ValueError("音轨提前结束，请重新导入文件")
+            if frame + count < total:
+                # Prefer a quiet 20 ms interval within the last two seconds.
+                width = SAMPLE_RATE // 50
+                tail = pcm[-2 * SAMPLE_RATE:].astype(np.float32).reshape(-1, width)
+                quiet = int(np.argmin(np.mean(tail * tail, axis=1)))
+                count -= tail.size - quiet * width - width // 2
+            samples = pcm[:count].astype(np.float32)
+            samples /= 32768.0
+            yield frame / SAMPLE_RATE, samples, (frame + count) / SAMPLE_RATE
+            frame += count
+
+
 def recognize(audio, model_dir, device, duration, options, compute_type="int8", device_index=0):
     label = f"CUDA · {compute_type}" if device == "cuda" else ("Apple Metal" if device == "metal" else "CPU")
     emit("reset")
@@ -336,14 +371,17 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
     else:
         emit("status", message=f"加载模型 · {label}")
     hotwords, correction_pattern, replacements = transcription_terms(options)
-    use_windowed_cpu = (
+    mac_windows = sys.platform == "darwin"
+    if mac_windows:
+        check_mac_memory_pressure()
+    use_windows = mac_windows or (
         device == "cpu"
         and isinstance(audio, (str, Path))
         and (duration - boundary) > CPU_WINDOW_THRESHOLD_SEC
     )
     offset = 0.0
     model_audio = str(audio)
-    if boundary > 0 and not use_windowed_cpu:
+    if boundary > 0 and not use_windows:
         import numpy as np
         with wave.open(str(audio), "rb") as wav:
             frame = max(0, int((boundary - RESUME_OVERLAP) * SAMPLE_RATE))
@@ -364,10 +402,6 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
 
         if hasattr(mx, "set_cache_limit"):
             mx.set_cache_limit(512 * 1024 * 1024)
-        if isinstance(model_audio, str):
-            with wave.open(model_audio, "rb") as wav:
-                model_audio = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2").astype(np.float32)
-            model_audio /= 32768.0
         mlx_dir = model_dir.parent / (model_dir.name + "-mlx")
         config, weights = MLX_MODELS[model_dir.name]
         verify_model_file(mlx_dir, "config.json", *config)
@@ -375,27 +409,28 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
         for other in ("model.safetensors", "weights.safetensors", "weights.npz"):
             if other != weights[0] and (mlx_dir / other).exists():
                 raise ValueError(f"请移除当前 MLX 模型目录里的其他权重文件：{other}")
-        try:
-            transcription = mlx_whisper.transcribe(
-                model_audio, path_or_hf_repo=str(mlx_dir), language=language, verbose=None,
-                initial_prompt=" ".join(value for value in (prompt, hotwords) if value) or None,
-                word_timestamps=True,
-            )
-        finally:
-            if hasattr(mx, "clear_cache"):
-                mx.clear_cache()
-        info = SimpleNamespace(language=transcription["language"])
-        emit("language", language=info.language)
-        segments = (SimpleNamespace(start=row["start"], end=row["end"], text=row["text"],
-                                    words=[SimpleNamespace(**word) for word in row.get("words", [])])
-                    for row in transcription["segments"])
+        def decode_metal(samples, language):
+            try:
+                transcription = mlx_whisper.transcribe(
+                    samples, path_or_hf_repo=str(mlx_dir), language=language, verbose=None,
+                    initial_prompt=" ".join(value for value in (prompt, hotwords) if value) or None,
+                    word_timestamps=True,
+                )
+            finally:
+                if hasattr(mx, "clear_cache"):
+                    mx.clear_cache()
+            info = SimpleNamespace(language=transcription["language"])
+            segments = (SimpleNamespace(start=row["start"], end=row["end"], text=row["text"],
+                                        words=[SimpleNamespace(**word) for word in row.get("words", [])])
+                        for row in transcription["segments"])
+            return segments, info
     else:
         from faster_whisper import WhisperModel
         threads = effective_cpu_threads(options)
         model = WhisperModel(str(model_dir), device=device, device_index=device_index,
                              compute_type=compute_type,
                              local_files_only=True, cpu_threads=threads)
-        if not use_windowed_cpu:
+        if not use_windows:
             segments, info = model.transcribe(model_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
                                               hotwords=hotwords, language=language,
                                               initial_prompt=prompt, word_timestamps=True)
@@ -410,13 +445,13 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
     result = None if options.get("_streamSegmentsOnly") else []
     last_progress = -1
     emitted = False
-    detected_language = None if use_windowed_cpu else info.language
+    detected_language = None if use_windows else info.language
     convert = make_converter(detected_language) if detected_language is not None else (lambda text: text)
 
     def display_text(text):
         return correct_timed_words(convert(text), [], correction_pattern, replacements)[0]
 
-    def process_segments(seg_iter, seg_offset, active_boundary, prev_text):
+    def process_segments(seg_iter, seg_offset, active_boundary, prev_text, limit=duration):
         nonlocal last_progress, emitted
         last_end = active_boundary
         tail_text = prev_text
@@ -431,7 +466,7 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
             else:
                 start, end, text = segment.start + seg_offset, segment.end + seg_offset, segment.text.strip()
                 words = segment.words or []
-            start, end = max(0.0, start), min(duration, end)
+            start, end = max(0.0, start), min(limit, end)
             if start >= end:
                 continue
             if text:
@@ -452,25 +487,31 @@ def recognize(audio, model_dir, device, duration, options, compute_type="int8", 
         return last_end, tail_text
 
     try:
-        if use_windowed_cpu:
+        if use_windows:
             active_boundary = boundary
             tail_text = options.get("_resumeText", "")
-            windows = plan_audio_windows(
-                duration, boundary,
-                split_finder=lambda target: find_quiet_split(audio, target, duration),
-            )
-            for win_start, win_end in windows:
-                win_offset, win_audio = read_wav_window(audio, win_start, win_end)
-                win_segments, win_info = model.transcribe(
-                    win_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
-                    hotwords=hotwords, language=detected_language or language,
-                    initial_prompt=prompt, word_timestamps=True,
+            if mac_windows:
+                chunks = mac_whisper_chunks(audio, boundary)
+            else:
+                windows = plan_audio_windows(
+                    duration, boundary,
+                    split_finder=lambda target: find_quiet_split(audio, target, duration),
                 )
+                chunks = ((*read_wav_window(audio, start, end), end) for start, end in windows)
+            for win_offset, win_audio, win_end in chunks:
+                if device == "metal":
+                    win_segments, win_info = decode_metal(win_audio, detected_language or language)
+                else:
+                    win_segments, win_info = model.transcribe(
+                        win_audio, beam_size=3, vad_filter=options.get("vadFilter", True),
+                        hotwords=hotwords, language=detected_language or language,
+                        initial_prompt=prompt, word_timestamps=True,
+                    )
                 if detected_language is None:
                     detected_language = win_info.language
                     emit("language", language=detected_language)
                     convert = make_converter(detected_language)
-                active_boundary, tail_text = process_segments(win_segments, win_offset, active_boundary, tail_text)
+                active_boundary, tail_text = process_segments(win_segments, win_offset, active_boundary, tail_text, win_end)
                 del win_audio
                 gc.collect()
                 win_progress = min(99, int(100 * win_end / duration))
